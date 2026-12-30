@@ -1,0 +1,12 @@
+{
+  "name": "cubelab",
+  "version": "6.0.0",
+  "private": true,
+  "description": "Rubik 3x3 CFOP learning, camera scanning and animated solver",
+  "scripts": {
+    "dev": "node scripts/serve.js",
+    "start": "node scripts/serve.js",
+    "test": "node tests/animation.test.js"
+  },
+  "engines": {"node": ">=18"}
+}
