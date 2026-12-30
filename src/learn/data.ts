@@ -1,0 +1,345 @@
+import { apply, inverse, solved } from '@/core/cube';
+
+export const SUNE = "R U R' U R U2 R'";
+export const ANTISUNE = "R U2 R' U' R U' R'";
+export const YELLOW_CROSS_ALG = "F R U R' U' F'";
+export const OCLL_H = "R U R' U R U' R' U R U2 R'";
+export const OCLL_PI = "R U2 R2 U' R2 U' R2 U2 R";
+export const UA_PERM = "R U' R U R U R U' R' U' R2";
+export const RIGHT_INSERT = "U R U' R' U' F' U F";
+export const LEFT_INSERT = "U' L' U L U F U' F'";
+
+export type CaseStep = {
+  auf: string;
+  formula: string;
+};
+
+export type LearnCase = {
+  id: string;
+  lessonId: string;
+  title: string;
+  initial: string;
+  formula: string;
+  auf: string;
+  iterations: number;
+  steps: CaseStep[];
+  holding: { up: 'U'; front: 'F' };
+  targetCubie?: string[];
+  targetSlot?: string;
+};
+
+export type LearnLesson = {
+  id: string;
+  layerId: string;
+  title: string;
+  goal: string;
+  caseIds: string[];
+};
+
+export type LearnLayer = {
+  id: string;
+  title: string;
+  lessonIds: string[];
+};
+
+const HOLDING = { up: 'U' as const, front: 'F' as const };
+
+function fromSolved(alg: string) {
+  return alg.trim() ? apply(solved, alg) : solved;
+}
+
+function inverseSetup(alg: string) {
+  return apply(solved, inverse(alg));
+}
+
+function makeCase(
+  partial: Omit<LearnCase, 'holding' | 'steps' | 'iterations' | 'auf' | 'formula'> &
+    Partial<Pick<LearnCase, 'holding' | 'steps' | 'iterations' | 'auf' | 'formula'>>,
+): LearnCase {
+  const steps = partial.steps ?? [{ auf: partial.auf ?? '', formula: partial.formula ?? '' }];
+  return {
+    holding: HOLDING,
+    auf: partial.auf ?? steps[0]?.auf ?? '',
+    formula: partial.formula ?? steps[0]?.formula ?? '',
+    iterations: partial.iterations ?? steps.length,
+    steps,
+    ...partial,
+  };
+}
+
+const daisy = fromSolved('F2 R2 B2 L2');
+const daisyTwisted = apply(daisy, 'U');
+const yellowCrossState = solved;
+const lineState = inverseSetup(YELLOW_CROSS_ALG);
+const ellState = fromSolved(YELLOW_CROSS_ALG);
+const dotState = fromSolved(`${YELLOW_CROSS_ALG} ${YELLOW_CROSS_ALG} U ${YELLOW_CROSS_ALG}`);
+
+const ocllCases: { id: string; title: string; sequence: string }[] = [
+  { id: '3.2-sune', title: 'Sune', sequence: `U2 ${SUNE}` },
+  { id: '3.2-antisune', title: 'Antisune', sequence: ANTISUNE },
+  { id: '3.2-h', title: 'H', sequence: `U ${OCLL_H}` },
+  { id: '3.2-pi', title: 'Pi', sequence: OCLL_PI },
+  { id: '3.2-t', title: 'T', sequence: `U2 ${SUNE} U2 ${ANTISUNE}` },
+  { id: '3.2-l', title: 'L', sequence: `U ${SUNE} U' ${ANTISUNE}` },
+  { id: '3.2-u', title: 'U', sequence: `U2 ${SUNE} U ${ANTISUNE}` },
+];
+
+export const learnCases: LearnCase[] = [
+  makeCase({
+    id: '1.1-all',
+    lessonId: '1.1',
+    title: 'Dựng đủ bốn cánh hoa',
+    initial: solved,
+    formula: 'F2 R2 B2 L2',
+    targetCubie: ['D', 'F'],
+    targetSlot: '0,1,1',
+  }),
+  makeCase({
+    id: '1.1-last',
+    lessonId: '1.1',
+    title: 'Cánh hoa cuối',
+    initial: fromSolved('F2 R2 B2'),
+    formula: 'L2',
+    targetCubie: ['D', 'L'],
+    targetSlot: '-1,1,0',
+  }),
+  makeCase({
+    id: '1.2-matched',
+    lessonId: '1.2',
+    title: 'Hạ chữ thập từ bông hoa đã khớp màu',
+    initial: daisy,
+    formula: 'F2 R2 B2 L2',
+    targetCubie: ['D', 'F'],
+    targetSlot: '0,-1,1',
+  }),
+  makeCase({
+    id: '1.2-align',
+    lessonId: '1.2',
+    title: 'Căn màu rồi hạ chữ thập',
+    initial: daisyTwisted,
+    steps: [
+      { auf: "U'", formula: 'F2' },
+      { auf: '', formula: 'R2 B2 L2' },
+    ],
+    formula: "U' F2 R2 B2 L2",
+    targetCubie: ['D', 'F'],
+    targetSlot: '0,-1,1',
+  }),
+  makeCase({
+    id: '1.3-white-right',
+    lessonId: '1.3',
+    title: 'Góc trắng mặt phải',
+    initial: fromSolved("R U' R'"),
+    formula: "R U R'",
+    targetCubie: ['D', 'F', 'R'],
+    targetSlot: '1,-1,1',
+  }),
+  makeCase({
+    id: '1.3-white-front',
+    lessonId: '1.3',
+    title: 'Góc trắng mặt trước',
+    initial: fromSolved("F' U F"),
+    formula: "F' U' F",
+    targetCubie: ['D', 'F', 'R'],
+    targetSlot: '1,-1,1',
+  }),
+  makeCase({
+    id: '1.3-white-up',
+    lessonId: '1.3',
+    title: 'Góc trắng hướng lên',
+    initial: fromSolved("R U2 B' R' B"),
+    formula: "R' U' R' U R2 U' R2",
+    targetCubie: ['D', 'F', 'R'],
+    targetSlot: '1,-1,1',
+  }),
+  makeCase({
+    id: '1.3-trapped',
+    lessonId: '1.3',
+    title: 'Góc kẹt cần đưa lên trước',
+    initial: fromSolved("R U' R'"),
+    formula: "R U R'",
+    targetCubie: ['D', 'F', 'R'],
+    targetSlot: '1,-1,1',
+  }),
+  makeCase({
+    id: '2.1-ready',
+    lessonId: '2.1',
+    title: 'Cạnh giữa đã căn mặt trước',
+    initial: inverseSetup(RIGHT_INSERT),
+    formula: "U U'",
+    targetCubie: ['F', 'R'],
+    targetSlot: '0,1,1',
+  }),
+  makeCase({
+    id: '2.2-right',
+    lessonId: '2.2',
+    title: 'Chèn cạnh sang phải',
+    initial: inverseSetup(RIGHT_INSERT),
+    formula: RIGHT_INSERT,
+    targetCubie: ['F', 'R'],
+    targetSlot: '1,0,1',
+  }),
+  makeCase({
+    id: '2.3-left',
+    lessonId: '2.3',
+    title: 'Chèn cạnh sang trái',
+    initial: inverseSetup(LEFT_INSERT),
+    formula: LEFT_INSERT,
+    targetCubie: ['F', 'L'],
+    targetSlot: '-1,0,1',
+  }),
+  makeCase({
+    id: '2.4-extract',
+    lessonId: '2.4',
+    title: 'Lấy cạnh sai khỏi khe giữa',
+    initial: apply(apply(inverseSetup(RIGHT_INSERT), 'U2'), LEFT_INSERT),
+    formula: RIGHT_INSERT,
+    targetCubie: ['F', 'R'],
+    targetSlot: '0,1,1',
+  }),
+  makeCase({
+    id: '2.5-four',
+    lessonId: '2.5',
+    title: 'Hoàn tất cạnh tầng giữa còn lại',
+    initial: inverseSetup(RIGHT_INSERT),
+    formula: RIGHT_INSERT,
+    targetCubie: ['F', 'R'],
+    targetSlot: '1,0,1',
+  }),
+  makeCase({
+    id: '3.1-dot',
+    lessonId: '3.1',
+    title: 'Chấm vàng',
+    initial: dotState,
+    steps: [
+      { auf: '', formula: YELLOW_CROSS_ALG },
+      { auf: 'U2', formula: YELLOW_CROSS_ALG },
+      { auf: '', formula: YELLOW_CROSS_ALG },
+    ],
+    formula: YELLOW_CROSS_ALG,
+    iterations: 3,
+  }),
+  ...(['', 'U', 'U2', "U'"] as const).map((auf, index) =>
+    makeCase({
+      id: `3.1-L-${index}`,
+      lessonId: '3.1',
+      title: `Chữ L xoay ${index}`,
+      initial: apply(ellState, auf),
+      steps: [
+        { auf: auf === '' ? '' : inverse(auf).join(' '), formula: YELLOW_CROSS_ALG },
+        { auf: '', formula: YELLOW_CROSS_ALG },
+      ],
+      formula: YELLOW_CROSS_ALG,
+      iterations: 2,
+    }),
+  ),
+  makeCase({
+    id: '3.1-line-h',
+    lessonId: '3.1',
+    title: 'Đường thẳng ngang',
+    initial: lineState,
+    formula: YELLOW_CROSS_ALG,
+  }),
+  makeCase({
+    id: '3.1-line-v',
+    lessonId: '3.1',
+    title: 'Đường thẳng dọc',
+    initial: apply(lineState, 'U'),
+    auf: 'U',
+    formula: YELLOW_CROSS_ALG,
+    steps: [{ auf: 'U', formula: YELLOW_CROSS_ALG }],
+  }),
+  makeCase({
+    id: '3.1-cross',
+    lessonId: '3.1',
+    title: 'Chữ thập vàng',
+    initial: yellowCrossState,
+    formula: "U U'",
+  }),
+  ...ocllCases.map(item =>
+    makeCase({
+      id: item.id,
+      lessonId: '3.2',
+      title: item.title,
+      initial: inverseSetup(item.sequence),
+      formula: item.sequence,
+    }),
+  ),
+  makeCase({
+    id: '3.3-tperm',
+    lessonId: '3.3',
+    title: 'Hoán vị góc tầng cuối',
+    initial: inverseSetup("R U R' U' R' F R2 U' R' U' R U R' F'"),
+    formula: "R U R' U' R' F R2 U' R' U' R U R' F'",
+    targetCubie: ['U', 'R', 'F'],
+    targetSlot: '1,1,1',
+  }),
+  makeCase({
+    id: '3.3-cycle',
+    lessonId: '3.3',
+    title: 'Xoay vòng ba góc',
+    initial: inverseSetup("R' F R' B2 R F' R' B2 R2"),
+    formula: "R' F R' B2 R F' R' B2 R2",
+  }),
+  makeCase({
+    id: '3.4-ua',
+    lessonId: '3.4',
+    title: 'U-perm thuận',
+    initial: inverseSetup(UA_PERM),
+    formula: UA_PERM,
+  }),
+  makeCase({
+    id: '3.4-ub',
+    lessonId: '3.4',
+    title: 'U-perm nghịch',
+    initial: inverseSetup("R2 U R U R' U' R' U' R' U R'"),
+    formula: "R2 U R U R' U' R' U' R' U R'",
+  }),
+];
+
+export const learnLessons: LearnLesson[] = [
+  { id: '1.1', layerId: '1', title: 'Tạo bông hoa trắng', goal: 'Bốn cạnh trắng quanh tâm vàng', caseIds: ['1.1-all', '1.1-last'] },
+  { id: '1.2', layerId: '1', title: 'Tạo chữ thập trắng', goal: 'Cạnh trắng khớp tâm bên', caseIds: ['1.2-matched', '1.2-align'] },
+  {
+    id: '1.3',
+    layerId: '1',
+    title: 'Đưa góc trắng về đúng vị trí',
+    goal: 'Tầng trắng hoàn chỉnh',
+    caseIds: ['1.3-white-right', '1.3-white-front', '1.3-white-up', '1.3-trapped'],
+  },
+  { id: '2.1', layerId: '2', title: 'Nhận diện viên cạnh tầng giữa', goal: 'Cạnh giữa căn với tâm trước', caseIds: ['2.1-ready'] },
+  { id: '2.2', layerId: '2', title: 'Chèn cạnh sang phải', goal: 'Cạnh vào khe F/R', caseIds: ['2.2-right'] },
+  { id: '2.3', layerId: '2', title: 'Chèn cạnh sang trái', goal: 'Cạnh vào khe F/L', caseIds: ['2.3-left'] },
+  { id: '2.4', layerId: '2', title: 'Lấy cạnh sai ra', goal: 'Cạnh giữa được đưa lên mặt trên', caseIds: ['2.4-extract'] },
+  { id: '2.5', layerId: '2', title: 'Luyện tập đủ bốn cạnh', goal: 'Hai tầng dưới hoàn chỉnh', caseIds: ['2.5-four'] },
+  {
+    id: '3.1',
+    layerId: '3',
+    title: 'Chữ thập vàng',
+    goal: 'Bốn cạnh vàng hướng lên',
+    caseIds: ['3.1-dot', '3.1-L-0', '3.1-L-1', '3.1-L-2', '3.1-L-3', '3.1-line-h', '3.1-line-v', '3.1-cross'],
+  },
+  {
+    id: '3.2',
+    layerId: '3',
+    title: 'Hoàn thành mặt vàng',
+    goal: 'Mặt vàng hoàn chỉnh',
+    caseIds: ocllCases.map(item => item.id),
+  },
+  { id: '3.3', layerId: '3', title: 'Đưa góc vàng về đúng vị trí', goal: 'Góc tầng trên đúng chỗ', caseIds: ['3.3-tperm', '3.3-cycle'] },
+  { id: '3.4', layerId: '3', title: 'Đưa cạnh vàng về đúng vị trí', goal: 'Khối Rubik hoàn chỉnh', caseIds: ['3.4-ua', '3.4-ub'] },
+];
+
+export const learnLayers: LearnLayer[] = [
+  { id: '1', title: 'Tầng 1 — mặt trắng', lessonIds: ['1.1', '1.2', '1.3'] },
+  { id: '2', title: 'Tầng 2 — hai tầng dưới', lessonIds: ['2.1', '2.2', '2.3', '2.4', '2.5'] },
+  { id: '3', title: 'Tầng 3 — hoàn thiện khối', lessonIds: ['3.1', '3.2', '3.3', '3.4'] },
+];
+
+export function getCase(id: string) {
+  return learnCases.find(item => item.id === id) ?? null;
+}
+
+export function getLesson(id: string) {
+  return learnLessons.find(item => item.id === id) ?? null;
+}
