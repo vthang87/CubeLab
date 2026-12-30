@@ -3,6 +3,7 @@ import {
   ANTISUNE,
   OCLL_H,
   OCLL_PI,
+  SEXY,
   SUNE,
   UA_PERM,
   YELLOW_CROSS_ALG,
@@ -10,7 +11,6 @@ import {
   type LearnCase,
 } from './data';
 import {
-  classifyOcll,
   classifyYellowCross,
   earlierLayerPredicates,
   firstLayer,
@@ -25,14 +25,13 @@ import {
   yellowCornersPlaced,
   yellowCross,
   yellowFace,
-  type OcllCase,
   type YellowCrossShape,
 } from './predicates';
 
 export const CORNER_CYCLE = "R' F R' B2 R F' R' B2 R2";
 export const UB_PERM = "R2 U R U R' U' R' U' R' U R'";
 export type { CaseStep, LearnCase };
-export { ANTISUNE, OCLL_H, OCLL_PI, SUNE, UA_PERM, YELLOW_CROSS_ALG };
+export { ANTISUNE, OCLL_H, OCLL_PI, SEXY, SUNE, UA_PERM, YELLOW_CROSS_ALG };
 
 const AUF = ['', 'U', 'U2', "U'"] as const;
 
@@ -63,9 +62,34 @@ export function applyMoves(state: string, moves: string) {
   return moves.trim() ? apply(state, moves) : state;
 }
 
+function applyStep(state: string, states: string[], moves: string[], alg: string) {
+  if (!alg.trim()) return state;
+  const next = apply(state, alg);
+  states.push(next);
+  moves.push(alg);
+  return next;
+}
+
 export function executeCase(learnCase: LearnCase, start = learnCase.initial) {
   let state = start;
   const states = [state];
+  const moves: string[] = [];
+  const goal = lessonGoals[learnCase.lessonId];
+
+  if (learnCase.procedure === 'repeat-corner') {
+    const limit = learnCase.maxRepeats ?? 5;
+    for (let i = 0; i < limit && goal && !goal(state); i++) {
+      state = applyStep(state, states, moves, SEXY);
+    }
+    return { state, states, moves: moves.join(' '), repeats: moves.length };
+  }
+
+  if (learnCase.procedure === 'sune') {
+    const solvedRun = solveOcll(state);
+    for (const chunk of solvedRun.moves) state = applyStep(state, states, moves, chunk);
+    return { state, states, moves: moves.join(' '), repeats: solvedRun.repeats };
+  }
+
   const steps = learnCase.steps.length
     ? learnCase.steps
     : Array.from({ length: Math.max(learnCase.iterations, 1) }, () => ({
@@ -73,34 +97,25 @@ export function executeCase(learnCase: LearnCase, start = learnCase.initial) {
         formula: learnCase.formula,
       }));
   for (const step of steps) {
-    state = applyMoves(state, step.auf);
-    states.push(state);
-    state = applyMoves(state, step.formula);
-    states.push(state);
+    state = applyStep(state, states, moves, step.auf);
+    state = applyStep(state, states, moves, step.formula);
   }
-  return { state, states };
+  return { state, states, moves: moves.join(' '), repeats: learnCase.iterations };
 }
 
 export function caseSequence(learnCase: LearnCase) {
-  const steps = learnCase.steps.length
-    ? learnCase.steps
-    : Array.from({ length: Math.max(learnCase.iterations, 1) }, () => ({
-        auf: learnCase.auf,
-        formula: learnCase.formula,
-      }));
-  return steps.flatMap(step => [step.auf, step.formula]).filter(Boolean).join(' ');
+  return executeCase(learnCase).moves;
 }
 
 export function verifyCase(learnCase: LearnCase) {
   const goal = lessonGoals[learnCase.lessonId];
   if (!goal) return { ok: false, reason: 'missing-goal', final: learnCase.initial };
-  const { state } = executeCase(learnCase);
+  const { state, moves } = executeCase(learnCase);
   if (!goal(state)) return { ok: false, reason: 'goal', final: state };
   for (const predicate of earlierLayerPredicates(learnCase.lessonId)) {
     if (!predicate(state)) return { ok: false, reason: 'earlier-layer', final: state };
   }
-  const sequence = caseSequence(learnCase);
-  const restored = sequence ? apply(state, inverse(sequence)) : state;
+  const restored = moves ? apply(state, inverse(moves)) : state;
   if (restored !== learnCase.initial) return { ok: false, reason: 'inverse', final: state, restored };
   return { ok: true, reason: 'ok', final: state };
 }
@@ -138,43 +153,44 @@ export function solveYellowCross(start: string) {
   return { state, moves: moves.join(' '), ok: classifyYellowCross(state) === 'cross' && secondLayer(state) };
 }
 
-const OCLL_RULES: Record<Exclude<OcllCase, 'oriented'>, { hold: string; sequence: string }> = {
-  sune: { hold: '2102', sequence: `U2 ${SUNE}` },
-  antisune: { hold: '1201', sequence: ANTISUNE },
-  h: { hold: '2222', sequence: `U ${OCLL_H}` },
-  pi: { hold: '1122', sequence: OCLL_PI },
-  t: { hold: '0120', sequence: `U2 ${SUNE} U2 ${ANTISUNE}` },
-  l: { hold: '0101', sequence: `U ${SUNE} U' ${ANTISUNE}` },
-  u: { hold: '2020', sequence: `U2 ${SUNE} U ${ANTISUNE}` },
-};
+function yellowUpCount(state: string) {
+  return [state[0], state[2], state[6], state[8]].filter(color => color === 'U').length;
+}
 
-function twistKey(state: string) {
-  const corners = [
-    { u: 0, a: 33 },
-    { u: 2, a: 35 },
-    { u: 6, a: 24 },
-    { u: 8, a: 26 },
-  ];
-  return corners.map(corner => (state[corner.u] === 'U' ? 0 : state[corner.a] === 'U' ? 1 : 2)).join('');
+function suneHold(state: string) {
+  const ups = yellowUpCount(state);
+  if (ups === 1) {
+    return AUF.find(auf => applyMoves(state, auf)[2] === 'U') ?? '';
+  }
+  if (ups === 0) {
+    return AUF.find(auf => applyMoves(state, auf)[35] === 'U') ?? '';
+  }
+  return (
+    AUF.find(auf => {
+      const held = applyMoves(state, auf);
+      return held[2] !== 'U' && held[35] === 'U';
+    }) ??
+    AUF.find(auf => applyMoves(state, auf)[2] === 'U') ??
+    ''
+  );
 }
 
 export function solveOcll(start: string) {
   let state = start;
   const moves: string[] = [];
-  for (let i = 0; i < 4 && !yellowFace(state); i++) {
-    const kind = classifyOcll(state);
-    if (!kind || kind === 'oriented') break;
-    const rule = OCLL_RULES[kind];
-    const auf = AUF.find(candidate => twistKey(applyMoves(state, candidate)) === rule.hold);
-    if (auf === undefined) return { state, moves: moves.join(' '), ok: false };
+  let repeats = 0;
+  const limit = 6;
+  for (let i = 0; i < limit && !yellowFace(state); i++) {
+    const auf = suneHold(state);
     if (auf) {
       state = apply(state, auf);
       moves.push(auf);
     }
-    state = apply(state, rule.sequence);
-    moves.push(rule.sequence);
+    state = apply(state, SUNE);
+    moves.push(SUNE);
+    repeats++;
   }
-  return { state, moves: moves.join(' '), ok: yellowFace(state) && secondLayer(state) };
+  return { state, moves, repeats, ok: yellowFace(state) && secondLayer(state) };
 }
 
 function headlights(state: string) {

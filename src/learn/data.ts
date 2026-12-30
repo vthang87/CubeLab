@@ -1,6 +1,8 @@
 import { apply, inverse, solved } from '@/core/cube';
 
 export const SUNE = "R U R' U R U2 R'";
+export const SEXY = "R U R' U'";
+export const CORNER_SHORTCUT = "F' U' F";
 export const ANTISUNE = "R U2 R' U' R U' R'";
 export const YELLOW_CROSS_ALG = "F R U R' U' F'";
 export const OCLL_H = "R U R' U R U' R' U R U2 R'";
@@ -9,10 +11,16 @@ export const UA_PERM = "R U' R U R U R U' R' U' R2";
 export const RIGHT_INSERT = "U R U' R' U' F' U F";
 export const LEFT_INSERT = "U' L' U L U F U' F'";
 
+// Plan mục 1.3 gợi ý R' D' R D. Đó là biến thể cầm trắng ở trên.
+// Giáo trình này giữ trắng ở D, góc ở UFR, và lặp R U R' U' tối đa 5 lần.
+export const CORNER_PLAN_VARIANT = "R' D' R D";
+
 export type CaseStep = {
   auf: string;
   formula: string;
 };
+
+export type CaseProcedure = 'repeat-corner' | 'sune' | 'second-layer';
 
 export type LearnCase = {
   id: string;
@@ -24,6 +32,9 @@ export type LearnCase = {
   iterations: number;
   steps: CaseStep[];
   holding: { up: 'U'; front: 'F' };
+  procedure?: CaseProcedure;
+  maxRepeats?: number;
+  optionalShortcut?: string;
   targetCubie?: string[];
   targetSlot?: string;
 };
@@ -54,7 +65,7 @@ function inverseSetup(alg: string) {
 
 function makeCase(
   partial: Omit<LearnCase, 'holding' | 'steps' | 'iterations' | 'auf' | 'formula'> &
-    Partial<Pick<LearnCase, 'holding' | 'steps' | 'iterations' | 'auf' | 'formula'>>,
+    Partial<Pick<LearnCase, 'holding' | 'steps' | 'iterations' | 'auf' | 'formula' | 'procedure' | 'maxRepeats' | 'optionalShortcut'>>,
 ): LearnCase {
   const steps = partial.steps ?? [{ auf: partial.auf ?? '', formula: partial.formula ?? '' }];
   return {
@@ -74,15 +85,9 @@ const lineState = inverseSetup(YELLOW_CROSS_ALG);
 const ellState = fromSolved(YELLOW_CROSS_ALG);
 const dotState = fromSolved(`${YELLOW_CROSS_ALG} ${YELLOW_CROSS_ALG} U ${YELLOW_CROSS_ALG}`);
 
-const ocllCases: { id: string; title: string; sequence: string }[] = [
-  { id: '3.2-sune', title: 'Sune', sequence: `U2 ${SUNE}` },
-  { id: '3.2-antisune', title: 'Antisune', sequence: ANTISUNE },
-  { id: '3.2-h', title: 'H', sequence: `U ${OCLL_H}` },
-  { id: '3.2-pi', title: 'Pi', sequence: OCLL_PI },
-  { id: '3.2-t', title: 'T', sequence: `U2 ${SUNE} U2 ${ANTISUNE}` },
-  { id: '3.2-l', title: 'L', sequence: `U ${SUNE} U' ${ANTISUNE}` },
-  { id: '3.2-u', title: 'U', sequence: `U2 ${SUNE} U ${ANTISUNE}` },
-];
+const suneOneUp = fromSolved(SUNE);
+const suneNoUp = fromSolved(`${SUNE} ${SUNE}`);
+const suneTwoUp = fromSolved(`${inverse(SUNE).join(' ')} U ${SUNE}`);
 
 export const learnCases: LearnCase[] = [
   makeCase({
@@ -130,7 +135,9 @@ export const learnCases: LearnCase[] = [
     lessonId: '1.3',
     title: 'Góc trắng mặt phải',
     initial: fromSolved("R U' R'"),
-    formula: "R U R'",
+    formula: SEXY,
+    procedure: 'repeat-corner',
+    maxRepeats: 5,
     targetCubie: ['D', 'F', 'R'],
     targetSlot: '1,-1,1',
   }),
@@ -139,7 +146,10 @@ export const learnCases: LearnCase[] = [
     lessonId: '1.3',
     title: 'Góc trắng mặt trước',
     initial: fromSolved("F' U F"),
-    formula: "F' U' F",
+    formula: SEXY,
+    procedure: 'repeat-corner',
+    maxRepeats: 5,
+    optionalShortcut: CORNER_SHORTCUT,
     targetCubie: ['D', 'F', 'R'],
     targetSlot: '1,-1,1',
   }),
@@ -147,8 +157,10 @@ export const learnCases: LearnCase[] = [
     id: '1.3-white-up',
     lessonId: '1.3',
     title: 'Góc trắng hướng lên',
-    initial: fromSolved("R U2 B' R' B"),
-    formula: "R' U' R' U R2 U' R2",
+    initial: fromSolved("R F R2 F' R'"),
+    formula: SEXY,
+    procedure: 'repeat-corner',
+    maxRepeats: 5,
     targetCubie: ['D', 'F', 'R'],
     targetSlot: '1,-1,1',
   }),
@@ -157,7 +169,9 @@ export const learnCases: LearnCase[] = [
     lessonId: '1.3',
     title: 'Góc kẹt cần đưa lên trước',
     initial: fromSolved("R U' R'"),
-    formula: "R U R'",
+    formula: SEXY,
+    procedure: 'repeat-corner',
+    maxRepeats: 5,
     targetCubie: ['D', 'F', 'R'],
     targetSlot: '1,-1,1',
   }),
@@ -256,23 +270,39 @@ export const learnCases: LearnCase[] = [
     initial: yellowCrossState,
     formula: "U U'",
   }),
-  ...ocllCases.map(item =>
-    makeCase({
-      id: item.id,
-      lessonId: '3.2',
-      title: item.title,
-      initial: inverseSetup(item.sequence),
-      formula: item.sequence,
-    }),
-  ),
   makeCase({
-    id: '3.3-tperm',
-    lessonId: '3.3',
-    title: 'Hoán vị góc tầng cuối',
-    initial: inverseSetup("R U R' U' R' F R2 U' R' U' R U R' F'"),
-    formula: "R U R' U' R' F R2 U' R' U' R U R' F'",
-    targetCubie: ['U', 'R', 'F'],
-    targetSlot: '1,1,1',
+    id: '3.2-oriented',
+    lessonId: '3.2',
+    title: 'Mặt vàng đã xong',
+    initial: solved,
+    formula: "U U'",
+  }),
+  makeCase({
+    id: '3.2-one',
+    lessonId: '3.2',
+    title: 'Một góc vàng hướng lên',
+    initial: suneOneUp,
+    formula: SUNE,
+    procedure: 'sune',
+    maxRepeats: 6,
+  }),
+  makeCase({
+    id: '3.2-none',
+    lessonId: '3.2',
+    title: 'Không góc vàng hướng lên',
+    initial: suneNoUp,
+    formula: SUNE,
+    procedure: 'sune',
+    maxRepeats: 6,
+  }),
+  makeCase({
+    id: '3.2-two',
+    lessonId: '3.2',
+    title: 'Hai góc vàng hướng lên',
+    initial: suneTwoUp,
+    formula: SUNE,
+    procedure: 'sune',
+    maxRepeats: 6,
   }),
   makeCase({
     id: '3.3-cycle',
@@ -324,9 +354,9 @@ export const learnLessons: LearnLesson[] = [
     layerId: '3',
     title: 'Hoàn thành mặt vàng',
     goal: 'Mặt vàng hoàn chỉnh',
-    caseIds: ocllCases.map(item => item.id),
+    caseIds: ['3.2-oriented', '3.2-one', '3.2-none', '3.2-two'],
   },
-  { id: '3.3', layerId: '3', title: 'Đưa góc vàng về đúng vị trí', goal: 'Góc tầng trên đúng chỗ', caseIds: ['3.3-tperm', '3.3-cycle'] },
+  { id: '3.3', layerId: '3', title: 'Đưa góc vàng về đúng vị trí', goal: 'Góc tầng trên đúng chỗ', caseIds: ['3.3-cycle'] },
   { id: '3.4', layerId: '3', title: 'Đưa cạnh vàng về đúng vị trí', goal: 'Khối Rubik hoàn chỉnh', caseIds: ['3.4-ua', '3.4-ub'] },
 ];
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apply, solved } from '@/core/cube';
 import { getCase } from './data';
-import { classify, enumerateF2lStates, hint, solveOcll, solvePll, solveYellowCross } from './engine';
+import { classify, enumerateF2lStates, hint, solveOcll, solvePll, solveYellowCross, SUNE } from './engine';
 import { classifyOcll, secondLayer, yellowCross, yellowFace } from './predicates';
 
 describe('learn engine', () => {
@@ -27,18 +27,21 @@ describe('learn engine', () => {
     const states = enumerateF2lStates().filter(state => secondLayer(state) && yellowCross(state));
     const byCase = new Map<string, number>();
     let solvedCount = 0;
+    let maxRepeats = 0;
     for (const state of states) {
       const kind = classifyOcll(state) ?? 'unknown';
       byCase.set(kind, (byCase.get(kind) ?? 0) + 1);
       const result = solveOcll(state);
       expect(result.ok, kind + ' ' + state.slice(0, 9)).toBe(true);
       expect(yellowFace(result.state)).toBe(true);
+      expect(result.moves.every(move => move === SUNE || ['U', 'U2', "U'"].includes(move))).toBe(true);
       solvedCount++;
+      maxRepeats = Math.max(maxRepeats, result.repeats);
     }
     expect(states.length).toBe(7776);
     expect(solvedCount).toBe(7776);
     expect([...byCase.keys()].sort()).toEqual(['antisune', 'h', 'l', 'oriented', 'pi', 'sune', 't', 'u']);
-    console.log('OCLL coverage', Object.fromEntries(byCase), 'total', states.length);
+    console.log('OCLL coverage', Object.fromEntries(byCase), 'total', states.length, 'maxRepeats', maxRepeats);
   }, 60_000);
 
   it('solves every last-layer permutation reachable after the yellow face', () => {
