@@ -10,13 +10,19 @@ import { getLibraryData, loadLearned, saveLearned, stageIcons, type LibraryStage
 import { ScannerPage } from '@/features/scanner/ScannerPage';
 import { resolveScanSearch } from '@/features/scanner/scanCodec';
 import type { LibraryCase } from '@/features/player/playback';
+import { LearnHome } from '@/features/learn/LearnHome';
+import { LessonScreen } from '@/features/learn/LessonScreen';
+import { loadLearnProgress, markLessonPractice, saveLearnProgress, type LearnProgress } from '@/learn/progress';
 
-type Page = 'scan' | 'learn' | 'notation' | 'practice';
+type Area = 'learn' | 'advanced';
+type AdvancedTab = 'scan' | 'library' | 'practice' | 'notation';
 
 export default function App() {
   const data = useMemo(() => getLibraryData(), []);
   const imported = resolveScanSearch(location.search);
-  const [page, setPage] = useState<Page>(imported.ok || (!imported.ok && !imported.absent) ? 'scan' : 'learn');
+  const scanLanding = imported.ok || (!imported.ok && !imported.absent);
+  const [area, setArea] = useState<Area>(scanLanding ? 'advanced' : 'learn');
+  const [advancedTab, setAdvancedTab] = useState<AdvancedTab>('scan');
   const [stage, setStage] = useState<LibraryStage>('cross');
   const [current, setCurrent] = useState<LibraryCase>(() => firstCase('cross'));
   const [learned, setLearned] = useState<Set<string>>(() => loadLearned());
@@ -25,6 +31,9 @@ export default function App() {
   const [practiceStage, setPracticeStage] = useState<LibraryStage>('cross');
   const [scramble, setScramble] = useState('');
   const [scrambleError, setScrambleError] = useState('');
+  const [learnProgress, setLearnProgress] = useState<LearnProgress>(() => loadLearnProgress());
+  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
+  const [openLessonId, setOpenLessonId] = useState<string | null>(null);
   const total = Object.values(data).flat().length;
 
   useEffect(() => {
@@ -33,14 +42,11 @@ export default function App() {
 
   const switchStage = (k: LibraryStage) => {
     setStage(k);
-    setPage('learn');
+    setArea('advanced');
+    setAdvancedTab('library');
     setCurrent(data[k][0]);
     setHideTokens(false);
     setCaseDescOverride(null);
-  };
-
-  const switchPage = (p: Page) => {
-    setPage(p);
   };
 
   return (
@@ -52,82 +58,138 @@ export default function App() {
             <img className="brand-logo" src="./logo-primary.svg" alt="CubeLab" />
           </picture>
         </div>
-        <Tabs value={page} onValueChange={v => switchPage(v as Page)}>
+        <Tabs value={area} onValueChange={value => setArea(value as Area)}>
           <TabsList>
-            <TabsTrigger value="scan" className="nav scan-nav" data-page="scan">
-              Quét Rubik
+            <TabsTrigger value="learn" className="nav min-h-11" data-area="learn">
+              Học Rubik
             </TabsTrigger>
-            <TabsTrigger value="learn" className="nav" data-page="learn">
-              Thư viện
-            </TabsTrigger>
-            <TabsTrigger value="notation" className="nav" data-page="notation">
-              Ký hiệu
-            </TabsTrigger>
-            <TabsTrigger value="practice" className="nav" data-page="practice">
-              Luyện tập
+            <TabsTrigger value="advanced" className="nav min-h-11" data-area="advanced">
+              Nâng cao
             </TabsTrigger>
           </TabsList>
         </Tabs>
         <span className="header-label">
-          <span className="dot" /> CFOP
+          <span className="dot" /> Học từng tầng
         </span>
       </header>
       <main>
-        {page !== 'scan' && (
-          <section className="intro">
-            <div>
-              <div className="eyebrow">PHƯƠNG PHÁP CFOP</div>
-              <h1>
-                Hiểu cách xoay.
-                <br />
-                <span>Giải nhanh hơn.</span>
-              </h1>
-              <p>Khám phá từng trường hợp, xem thuật toán hoạt động trên Rubik 3D và luyện tập theo nhịp của bạn.</p>
-            </div>
-            <div className="progress">
-              <div>
-                <span>Tiến độ học tập</span>
-                <b id="progressText">
-                  {learned.size} / {total}
-                </b>
-              </div>
-              <div className="track">
-                <i id="progressBar" style={{ width: (learned.size / total) * 100 + '%' }} />
-              </div>
-              <small>Công thức đã đánh dấu thuộc</small>
-            </div>
-          </section>
+        {area === 'learn' && !openLessonId && (
+          <LearnHome
+            progress={learnProgress}
+            selectedLayerId={selectedLayerId}
+            onSelectLayer={setSelectedLayerId}
+            onOpenLesson={lessonId => {
+              const next = { ...learnProgress, currentLessonId: lessonId };
+              setLearnProgress(next);
+              saveLearnProgress(next);
+              setOpenLessonId(lessonId);
+            }}
+          />
         )}
-        {page === 'learn' && (
-          <section className="stages" id="stages">
-            {(Object.entries(data) as [LibraryStage, typeof data.cross][]).map(([k, list]) => (
-              <Button
-                key={k}
-                variant="outline"
-                className={'stage h-auto justify-start whitespace-normal font-[650] ' + (stage === k ? 'active' : '')}
-                data-stage={k}
-                aria-pressed={stage === k}
-                onClick={() => switchStage(k)}
-              >
-                <span className="stage-icon">
-                  {stageIcons(k).map((c, i) => (
-                    <span key={i} style={{ background: c }} />
-                  ))}
-                </span>
-                <span>
-                  <b>{k.toUpperCase()}</b>
-                  <small>
-                    {getLibraryData()[k] && (k === 'cross' ? 'Chữ thập trắng' : k === 'f2l' ? 'Ghép cặp góc – cạnh' : k === 'oll' ? 'Làm vàng mặt trên' : 'Đưa về đúng vị trí')} · {list.length}
-                  </small>
-                </span>
-              </Button>
-            ))}
-          </section>
+        {area === 'learn' && openLessonId && (
+          <LessonScreen
+            key={openLessonId}
+            lessonId={openLessonId}
+            progress={learnProgress}
+            onBack={() => setOpenLessonId(null)}
+            onSelectCase={caseId => {
+              setLearnProgress(prev => {
+                if (prev.currentCaseId === caseId && prev.currentLessonId === openLessonId) return prev;
+                const next = { ...prev, currentLessonId: openLessonId, currentCaseId: caseId };
+                saveLearnProgress(next);
+                return next;
+              });
+            }}
+            onPracticeSuccess={() => {
+              setLearnProgress(prev => {
+                const next = markLessonPractice(prev, openLessonId, true);
+                saveLearnProgress(next);
+                return next;
+              });
+            }}
+            onOpenLesson={lessonId => {
+              const next = { ...learnProgress, currentLessonId: lessonId };
+              setLearnProgress(next);
+              saveLearnProgress(next);
+              setOpenLessonId(lessonId);
+            }}
+          />
         )}
-        <section id="scan" className={'page' + (page === 'scan' ? '' : ' hidden')}>
-          <ScannerPage active={page === 'scan'} importedSearch={location.search} />
+        {area === 'advanced' && (
+          <>
+            <Tabs value={advancedTab} onValueChange={value => setAdvancedTab(value as AdvancedTab)}>
+              <TabsList className="advanced-tabs">
+                <TabsTrigger value="scan" className="nav min-h-11" data-page="scan">
+                  Giải tự động
+                </TabsTrigger>
+                <TabsTrigger value="library" className="nav min-h-11" data-page="learn">
+                  Thư viện CFOP
+                </TabsTrigger>
+                <TabsTrigger value="practice" className="nav min-h-11" data-page="practice">
+                  Luyện tập
+                </TabsTrigger>
+                <TabsTrigger value="notation" className="nav min-h-11" data-page="notation">
+                  Ký hiệu
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {advancedTab !== 'scan' && (
+              <section className="intro">
+                <div>
+                  <div className="eyebrow">PHƯƠNG PHÁP CFOP</div>
+                  <h1>
+                    Hiểu cách xoay.
+                    <br />
+                    <span>Giải nhanh hơn.</span>
+                  </h1>
+                  <p>Khám phá từng trường hợp, xem thuật toán hoạt động trên Rubik 3D và luyện tập theo nhịp của bạn.</p>
+                </div>
+                <div className="progress">
+                  <div>
+                    <span>Tiến độ học tập</span>
+                    <b id="progressText">
+                      {learned.size} / {total}
+                    </b>
+                  </div>
+                  <div className="track">
+                    <i id="progressBar" style={{ width: (learned.size / total) * 100 + '%' }} />
+                  </div>
+                  <small>Công thức đã đánh dấu thuộc</small>
+                </div>
+              </section>
+            )}
+            {advancedTab === 'library' && (
+              <section className="stages" id="stages">
+                {(Object.entries(data) as [LibraryStage, typeof data.cross][]).map(([k, list]) => (
+                  <Button
+                    key={k}
+                    variant="outline"
+                    className={'stage h-auto justify-start whitespace-normal font-[650] ' + (stage === k ? 'active' : '')}
+                    data-stage={k}
+                    aria-pressed={stage === k}
+                    onClick={() => switchStage(k)}
+                  >
+                    <span className="stage-icon">
+                      {stageIcons(k).map((c, i) => (
+                        <span key={i} style={{ background: c }} />
+                      ))}
+                    </span>
+                    <span>
+                      <b>{k.toUpperCase()}</b>
+                      <small>
+                        {getLibraryData()[k] && (k === 'cross' ? 'Chữ thập trắng' : k === 'f2l' ? 'Ghép cặp góc – cạnh' : k === 'oll' ? 'Làm vàng mặt trên' : 'Đưa về đúng vị trí')} · {list.length}
+                      </small>
+                    </span>
+                  </Button>
+                ))}
+              </section>
+            )}
+          </>
+        )}
+        <section id="scan" className={'page' + (area === 'advanced' && advancedTab === 'scan' ? '' : ' hidden')}>
+          <ScannerPage active={area === 'advanced' && advancedTab === 'scan'} importedSearch={location.search} />
         </section>
-        {page === 'learn' && (
+        {area === 'advanced' && advancedTab === 'library' && (
           <LibraryPage
             stage={stage}
             current={current}
@@ -149,7 +211,7 @@ export default function App() {
             }}
           />
         )}
-        {page === 'notation' && (
+        {area === 'advanced' && advancedTab === 'notation' && (
           <section id="notation" className="page">
             <h2>Ký hiệu xoay</h2>
             <p className="muted">Nhìn thẳng vào mặt được chọn. Một chữ cái là xoay 90° theo chiều kim đồng hồ; dấu ' là ngược chiều, và 2 là 180°.</p>
@@ -168,7 +230,7 @@ export default function App() {
             </div>
           </section>
         )}
-        {page === 'practice' && (
+        {area === 'advanced' && advancedTab === 'practice' && (
           <section id="practice" className="page">
             <Card className="practice-box">
               <h2>Luyện công thức ngẫu nhiên</h2>
@@ -221,7 +283,8 @@ export default function App() {
                       return;
                     }
                     setScrambleError('');
-                    setPage('learn');
+                    setArea('advanced');
+                    setAdvancedTab('library');
                     setCurrent({ stage: 'custom', id: 'custom', name: 'Giải chuỗi xáo trộn', state: apply(solved, a), alg: inverse(a).join(' ') });
                     requestAnimationFrame(() => document.getElementById('viewer')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
                   }}

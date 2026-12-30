@@ -62,7 +62,7 @@ describe('leaving the scan page during solution autoplay', () => {
     fireEvent.click(screen.getByRole('button', { name: '▶ Tự chạy' }));
     await advance(120);
     const before = stepText();
-    fireEvent.click(screen.getByRole('tab', { name: 'Thư viện' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Thư viện CFOP' }));
     const afterSwitch = stepText();
     await advance(10000);
     expect(stepText()).toBe(afterSwitch);

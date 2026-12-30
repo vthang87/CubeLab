@@ -13,7 +13,7 @@ export default defineConfig({
       includeAssets: [],
       includeManifestIcons: false,
       manifest: {
-        name: 'CubeLab — Thuật toán Rubik 3×3',
+        name: 'CubeLab — Học giải Rubik 3×3',
         short_name: 'CubeLab',
         lang: 'vi',
         display: 'standalone',
