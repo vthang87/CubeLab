@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
+import './fonts.css';
 import './index.css';
 
 function Root() {
