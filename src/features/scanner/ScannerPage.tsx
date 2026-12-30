@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { palette, type Face } from '@/core/cube';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { useCamera } from '@/hooks/useCamera';
 import { setPwaCameraOn } from '@/pwaBusy';
 import { SolutionView } from '@/features/player/SolutionView';
@@ -22,7 +24,6 @@ import {
   emptyScanColors,
   findScanSolutions,
   gridIndices,
-  parseScanParam,
   scanColor,
   scanNames,
   scanOrder,
@@ -32,6 +33,7 @@ import {
   type ScanCandidate,
   type ScanColors,
 } from './scanLogic';
+import { resolveScanPaste, resolveScanSearch, scanColorsToSymbols, scanShareLink } from './scanCodec';
 import { clearScanState, isBlankScan, loadScanState, saveScanState, serializeScanState, storedToRuntime } from './scanStorage';
 
 type Props = {
@@ -49,22 +51,35 @@ export function ScannerPage({ active, importedSearch }: Props) {
     return c;
   }, []);
   const boot = useMemo(() => {
-    const parsed = parseScanParam(importedSearch);
-    if (parsed) {
+    const imported = resolveScanSearch(importedSearch);
+    if (imported.ok) {
       return {
-        scanColors: parsed.scanColors,
-        savedFaces: parsed.savedFaces,
+        scanColors: imported.parsed.scanColors,
+        savedFaces: imported.parsed.savedFaces,
         scanFace: 'F' as Face,
         scanRaw: {} as Partial<Record<Face, RGB[]>>,
         manualEdits: {} as Partial<Record<Face, Set<number>>>,
         fromUrl: true,
         fromStorage: false,
+        importError: '',
+      };
+    }
+    if (!imported.absent) {
+      return {
+        scanColors: emptyScanColors(),
+        savedFaces: new Set<Face>(),
+        scanFace: 'F' as Face,
+        scanRaw: {} as Partial<Record<Face, RGB[]>>,
+        manualEdits: {} as Partial<Record<Face, Set<number>>>,
+        fromUrl: false,
+        fromStorage: false,
+        importError: imported.error,
       };
     }
     const stored = loadScanState();
     if (stored) {
       const runtime = storedToRuntime(stored);
-      return { ...runtime, fromUrl: false, fromStorage: true };
+      return { ...runtime, fromUrl: false, fromStorage: true, importError: '' };
     }
     return {
       scanColors: emptyScanColors(),
@@ -74,6 +89,7 @@ export function ScannerPage({ active, importedSearch }: Props) {
       manualEdits: {} as Partial<Record<Face, Set<number>>>,
       fromUrl: false,
       fromStorage: false,
+      importError: '',
     };
   }, [importedSearch]);
   const [scanColors, setScanColors] = useState<ScanColors>(() => boot.scanColors);
@@ -90,7 +106,11 @@ export function ScannerPage({ active, importedSearch }: Props) {
         ? 'Đã khôi phục dữ liệu quét đã lưu trên thiết bị.'
         : 'Ảnh chỉ được xử lý trên thiết bị, không tải lên máy chủ.',
   );
-  const [scanError, setScanError] = useState('');
+  const [scanError, setScanError] = useState(() => boot.importError);
+  const [pasteValue, setPasteValue] = useState('');
+  const [copyFeedback, setCopyFeedback] = useState('');
+  const [manualCopy, setManualCopy] = useState('');
+  const manualCopyRef = useRef<HTMLTextAreaElement>(null);
   const [candidates, setCandidates] = useState<ScanCandidate[] | null>(null);
   const [solution, setSolution] = useState<ScanCandidate | null>(null);
   const [solving, setSolving] = useState(false);
@@ -127,17 +147,21 @@ export function ScannerPage({ active, importedSearch }: Props) {
   };
 
   useEffect(() => {
-    const parsed = parseScanParam(importedSearch);
-    if (!parsed) return;
-    setScanColors(parsed.scanColors);
-    setSavedFaces(parsed.savedFaces);
+    const imported = resolveScanSearch(importedSearch);
+    if (!imported.ok) {
+      if (!imported.absent) setScanError(imported.error);
+      return;
+    }
+    setScanColors(imported.parsed.scanColors);
+    setSavedFaces(imported.parsed.savedFaces);
     setScanRaw({});
     setManualEdits({});
+    setScanError('');
     setCameraStatus('Đã nạp dữ liệu 6 mặt từ liên kết. Kiểm tra rồi tính lời giải.');
     saveScanState(
       serializeScanState({
-        scanColors: parsed.scanColors,
-        savedFaces: parsed.savedFaces,
+        scanColors: imported.parsed.scanColors,
+        savedFaces: imported.parsed.savedFaces,
         scanFace: 'F',
         manualEdits: {},
         scanRaw: {},
@@ -313,8 +337,54 @@ export function ScannerPage({ active, importedSearch }: Props) {
     if (camera.error) setCameraStatus(camera.error);
   }, [camera.error]);
 
+  useEffect(() => {
+    if (!manualCopy) return;
+    const node = manualCopyRef.current;
+    if (!node) return;
+    node.focus();
+    node.select();
+  }, [manualCopy]);
+
   const flat = Object.values(scanColors).flat();
   const cameraLive = !!camera.stream;
+  const scanComplete = savedFaces.size === 6 && !flat.some(x => !x);
+  const currentScan = scanComplete ? scanColorsToSymbols(scanColors) : null;
+
+  const copyText = async (text: string) => {
+    try {
+      if (!navigator.clipboard?.writeText) throw Error('clipboard unavailable');
+      await navigator.clipboard.writeText(text);
+      setCopyFeedback('Đã sao chép');
+      window.setTimeout(() => setCopyFeedback(''), 1200);
+    } catch {
+      setManualCopy(text);
+    }
+  };
+
+  const applyImportedScan = (input: string) => {
+    const resolved = resolveScanPaste(input);
+    if (!resolved.ok) {
+      setScanError(resolved.error);
+      return;
+    }
+    setScanColors(resolved.parsed.scanColors);
+    setSavedFaces(resolved.parsed.savedFaces);
+    setScanRaw({});
+    setManualEdits({});
+    setCandidates(null);
+    setSolution(null);
+    setScanError('');
+    setCameraStatus('Đã nạp dữ liệu 6 mặt từ liên kết. Kiểm tra rồi tính lời giải.');
+    saveScanState(
+      serializeScanState({
+        scanColors: resolved.parsed.scanColors,
+        savedFaces: resolved.parsed.savedFaces,
+        scanFace,
+        manualEdits: {},
+        scanRaw: {},
+      }),
+    );
+  };
 
   if (solution) {
     return <SolutionView candidate={solution} active={active} onBack={() => setSolution(null)} />;
@@ -465,6 +535,42 @@ export function ScannerPage({ active, importedSearch }: Props) {
             {cameraStatus}
           </p>
           <p className="scan-small">Căn mặt vuông góc với camera, tránh ánh sáng phản chiếu. Nếu không cấp quyền camera, bạn vẫn có thể nhập màu bên cạnh hoặc chọn ảnh vuông cận mặt Rubik.</p>
+          <div className="scan-share">
+            <Button
+              id="copyScanCode"
+              disabled={!scanComplete}
+              aria-label="Sao chép mã"
+              onClick={() => currentScan && void copyText(currentScan)}
+            >
+              Sao chép mã
+            </Button>
+            <Button
+              id="copyScanLink"
+              disabled={!scanComplete}
+              aria-label="Sao chép liên kết"
+              onClick={() => {
+                if (!currentScan) return;
+                const link = scanShareLink(currentScan, location.origin, location.pathname);
+                if (link.ok) void copyText(link.href);
+              }}
+            >
+              Sao chép liên kết
+            </Button>
+            {!scanComplete ? <span className="scan-small">Cần quét đủ 6 mặt</span> : null}
+            {copyFeedback ? <span className="scan-small">{copyFeedback}</span> : null}
+            <div className="scan-paste">
+              <Input
+                id="pasteScan"
+                value={pasteValue}
+                onChange={e => setPasteValue(e.target.value)}
+                placeholder="Dán mã hoặc liên kết quét"
+                aria-label="Dán mã hoặc liên kết quét"
+              />
+              <Button id="loadScanCode" aria-label="Nạp mã" onClick={() => applyImportedScan(pasteValue)}>
+                Nạp mã
+              </Button>
+            </div>
+          </div>
         </div>
         <div className="scan-card">
           <div className="scan-card-head">
@@ -624,6 +730,22 @@ export function ScannerPage({ active, importedSearch }: Props) {
           )}
         </div>
       </div>
+      <Dialog open={!!manualCopy} onOpenChange={open => { if (!open) setManualCopy(''); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Sao chép thủ công</DialogTitle>
+            <DialogDescription>Trình duyệt không cho phép sao chép tự động. Hãy sao chép nội dung bên dưới.</DialogDescription>
+          </DialogHeader>
+          <Textarea
+            ref={manualCopyRef}
+            id="manualCopyScan"
+            readOnly
+            value={manualCopy}
+            aria-label="Nội dung để sao chép thủ công"
+            onFocus={e => e.currentTarget.select()}
+          />
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

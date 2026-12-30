@@ -30,6 +30,7 @@ npm run preview
 - Quét camera thời gian thực, tự chụp khi màu ổn định, tự chuyển mặt.
 - Chỉnh thủ công 54 ô, kiểm tra mỗi màu đủ 9 ô.
 - Hiệu chỉnh góc xoay ảnh và hai quy ước vị trí đỏ/cam; xác nhận khi có phương án.
+- Sao chép mã 54 ô hoặc liên kết `?scan=` rút gọn; dán mã thô, mã base64url hoặc liên kết đầy đủ.
 - Tính lời giải CFOP bằng thuật toán local.
 - Mô hình 3D với animation xoay tầng, kéo góc nhìn, tự chạy, tạm dừng, tiến/lùi, đặt lại và chỉnh tốc độ.
 - Lưu tiến độ học trên localStorage.

@@ -17,7 +17,7 @@ Maintain a browser-only Rubik 3x3 CFOP application. Preserve the Vietnamese UI, 
 - `src/core/solver.ts` computes Cross, four F2L slots, OLL, and PLL. All solutions must be verified against the exact initial state and finish at solved.
 - `src/core/animation.ts` must use the same axis and rotation sign as `cube.ts` for all 18 moves. Commit model state only after a completed turn. Cancellation must not advance a step.
 - Library playback and solver playback keep independent animation state.
-- Preserve manual correction and imported scan via the URL parameter `scan` (54 symbols in F,R,B,L,U,D capture order).
+- Preserve manual correction and imported scan via the URL parameter `scan` (54 symbols in F,R,B,L,U,D capture order, or a version-1 base64url codec of those symbols). Legacy 54-symbol values keep the original parser; other values decode through `scanCodec.ts` and then the same downstream path. Invalid values show a Vietnamese error and load nothing.
 - Persist in-progress scans in localStorage key `cubelab-scan-v1` as JSON `{version:1, scanColors, savedFaces, scanFace, manualEdits, scanRaw}` with RGB numbers only. Never store images, frames, canvas data, or data URLs. Ignore corrupt or wrong-version payloads. A `?scan=` value overrides stored state and then rewrites it. Do not persist solver candidates; recompute from restored colors and never auto-pick when several remain.
 - Camera `getUserMedia` must start only through user action and stop when the scan is finished, on unmount, or when the page is left/hidden.
 - Keep the Canvas 2D renderer. Do not replace it with Three.js/WebGL.

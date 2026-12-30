@@ -8,15 +8,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { LibraryPage, firstCase } from '@/features/library/LibraryPage';
 import { getLibraryData, loadLearned, saveLearned, stageIcons, type LibraryStage } from '@/features/library/libraryData';
 import { ScannerPage } from '@/features/scanner/ScannerPage';
-import { parseScanParam } from '@/features/scanner/scanLogic';
+import { resolveScanSearch } from '@/features/scanner/scanCodec';
 import type { LibraryCase } from '@/features/player/playback';
 
 type Page = 'scan' | 'learn' | 'notation' | 'practice';
 
 export default function App() {
   const data = useMemo(() => getLibraryData(), []);
-  const imported = parseScanParam(location.search);
-  const [page, setPage] = useState<Page>(imported ? 'scan' : 'learn');
+  const imported = resolveScanSearch(location.search);
+  const [page, setPage] = useState<Page>(imported.ok || (!imported.ok && !imported.absent) ? 'scan' : 'learn');
   const [stage, setStage] = useState<LibraryStage>('cross');
   const [current, setCurrent] = useState<LibraryCase>(() => firstCase('cross'));
   const [learned, setLearned] = useState<Set<string>>(() => loadLearned());
