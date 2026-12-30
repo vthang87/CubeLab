@@ -10,6 +10,8 @@ import { getLibraryData, loadLearned, saveLearned, stageIcons, type LibraryStage
 import { ScannerPage } from '@/features/scanner/ScannerPage';
 import { resolveScanSearch } from '@/features/scanner/scanCodec';
 import type { LibraryCase } from '@/features/player/playback';
+import { LearnHome } from '@/features/learn/LearnHome';
+import { loadLearnProgress, saveLearnProgress, type LearnProgress } from '@/learn/progress';
 
 type Area = 'learn' | 'advanced';
 type AdvancedTab = 'scan' | 'library' | 'practice' | 'notation';
@@ -28,6 +30,9 @@ export default function App() {
   const [practiceStage, setPracticeStage] = useState<LibraryStage>('cross');
   const [scramble, setScramble] = useState('');
   const [scrambleError, setScrambleError] = useState('');
+  const [learnProgress, setLearnProgress] = useState<LearnProgress>(() => loadLearnProgress());
+  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
+  const [openLessonId, setOpenLessonId] = useState<string | null>(null);
   const total = Object.values(data).flat().length;
 
   useEffect(() => {
@@ -67,15 +72,25 @@ export default function App() {
         </span>
       </header>
       <main>
-        {area === 'learn' && (
-          <section className="page" id="learn-home">
-            <div className="eyebrow">HỌC RUBIK</div>
-            <h1>
-              Hiểu cách xoay.
-              <br />
-              <span>Giải theo từng tầng.</span>
-            </h1>
-            <p>Bắt đầu từ tầng trắng, rồi hoàn thiện hai tầng dưới và chữ thập vàng.</p>
+        {area === 'learn' && !openLessonId && (
+          <LearnHome
+            progress={learnProgress}
+            selectedLayerId={selectedLayerId}
+            onSelectLayer={setSelectedLayerId}
+            onOpenLesson={lessonId => {
+              const next = { ...learnProgress, currentLessonId: lessonId };
+              setLearnProgress(next);
+              saveLearnProgress(next);
+              setOpenLessonId(lessonId);
+            }}
+          />
+        )}
+        {area === 'learn' && openLessonId && (
+          <section className="page">
+            <Button className="min-h-11" variant="outline" onClick={() => setOpenLessonId(null)}>
+              Về trang học
+            </Button>
+            <h2>Bài {openLessonId}</h2>
           </section>
         )}
         {area === 'advanced' && (
