@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
 import { LibraryPage, firstCase } from '@/features/library/LibraryPage';
 import { getLibraryData, loadLearned, saveLearned, stageIcons, type LibraryStage } from '@/features/library/libraryData';
 import { ScannerPage } from '@/features/scanner/ScannerPage';
@@ -106,7 +107,14 @@ export default function App() {
         {page === 'learn' && (
           <section className="stages" id="stages">
             {(Object.entries(data) as [LibraryStage, typeof data.cross][]).map(([k, list]) => (
-              <button key={k} className={'stage' + (stage === k ? ' active' : '')} data-stage={k} onClick={() => switchStage(k)}>
+              <Button
+                key={k}
+                variant="outline"
+                className={'stage h-auto justify-start whitespace-normal font-[650] ' + (stage === k ? 'active' : '')}
+                data-stage={k}
+                aria-pressed={stage === k}
+                onClick={() => switchStage(k)}
+              >
                 <span className="stage-icon">
                   {stageIcons(k).map((c, i) => (
                     <span key={i} style={{ background: c }} />
@@ -118,7 +126,7 @@ export default function App() {
                     {getLibraryData()[k] && (k === 'cross' ? 'Chữ thập trắng' : k === 'f2l' ? 'Ghép cặp góc – cạnh' : k === 'oll' ? 'Làm vàng mặt trên' : 'Đưa về đúng vị trí')} · {list.length}
                   </small>
                 </span>
-              </button>
+              </Button>
             ))}
           </section>
         )}
@@ -204,7 +212,7 @@ export default function App() {
             <Card className="practice-box">
               <h2>Kiểm tra chuỗi xáo trộn</h2>
               <p>Nhập một chuỗi xoay từ khối đã giải. CubeLab sẽ mô phỏng và đưa ra chuỗi đảo ngược để giải lại (không phải bộ giải CFOP tự động cho trạng thái màu nhập tay).</p>
-              <textarea id="scramble" placeholder="R U R' U' F2 D" value={scramble} onChange={e => setScramble(e.target.value)} />
+              <Textarea id="scramble" placeholder="R U R' U' F2 D" value={scramble} onChange={e => setScramble(e.target.value)} />
               <Button
                 className="primary"
                 variant="primary"

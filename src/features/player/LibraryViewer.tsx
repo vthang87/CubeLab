@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { inverse, seq } from '@/core/cube';
 import { CubeCanvas } from '@/components/CubeCanvas';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { createLibraryPlayer, type LibraryCase } from './playback';
@@ -124,6 +125,7 @@ export function LibraryViewer({ current, learned, hideTokens, caseDescOverride, 
           id="viewReset"
           className="view-reset"
           title="Đặt lại góc nhìn"
+          aria-label="Đặt lại góc nhìn"
           onClick={() => player.resetView(snap.current.stage)}
         >
           ↻ Góc nhìn
@@ -139,14 +141,16 @@ export function LibraryViewer({ current, learned, hideTokens, caseDescOverride, 
         </div>
         <div id="tokens" className="tokens" style={{ opacity: hideTokens ? 0.12 : 1 }}>
           {alg.map((m, i) => (
-            <button
+            <Button
               key={i}
-              className={'token ' + (i === (snap.activeMove?.index ?? snap.step - 1) ? 'current' : i < snap.step ? 'passed' : '')}
+              variant="outline"
+              className={'token h-auto min-w-[38px] px-[7px] py-[10px] font-bold ' + (i === (snap.activeMove?.index ?? snap.step - 1) ? 'current' : i < snap.step ? 'passed' : '')}
               data-step={i + 1}
+              aria-label={'Xem nước ' + (i + 1) + ': ' + m}
               onClick={() => player.go(i + 1)}
             >
               {m}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="playline">
@@ -164,19 +168,19 @@ export function LibraryViewer({ current, learned, hideTokens, caseDescOverride, 
           />
         </div>
         <div className="controls">
-          <Button id="reset" title="Về đầu" disabled={snap.step === 0 && !snap.animatorActive} onClick={() => player.reset()}>
+          <Button id="reset" title="Về đầu" aria-label="Về đầu" disabled={snap.step === 0 && !snap.animatorActive} onClick={() => player.reset()}>
             |◀
           </Button>
-          <Button id="prev" title="Bước trước" disabled={snap.animatorActive || snap.step === 0} onClick={() => player.prev()}>
+          <Button id="prev" title="Bước trước" aria-label="Bước trước" disabled={snap.animatorActive || snap.step === 0} onClick={() => player.prev()}>
             ◀
           </Button>
           <Button className="primary" variant="primary" id="play" onClick={() => player.playToggle()}>
             {snap.playing ? '⏸ Tạm dừng' : '▶ Chạy'}
           </Button>
-          <Button id="next" title="Bước sau" disabled={snap.animatorActive || snap.step === alg.length} onClick={() => player.next()}>
+          <Button id="next" title="Bước sau" aria-label="Bước sau" disabled={snap.animatorActive || snap.step === alg.length} onClick={() => player.next()}>
             ▶
           </Button>
-          <Button id="end" title="Đến cuối" disabled={snap.step === alg.length && !snap.animatorActive} onClick={() => player.end()}>
+          <Button id="end" title="Đến cuối" aria-label="Đến cuối" disabled={snap.step === alg.length && !snap.animatorActive} onClick={() => player.end()}>
             ▶|
           </Button>
           <Select
@@ -196,11 +200,13 @@ export function LibraryViewer({ current, learned, hideTokens, caseDescOverride, 
             </SelectContent>
           </Select>
         </div>
-        <details>
-          <summary>Cách tạo lại trường hợp để tập trên Rubik thật</summary>
-          <p>Từ khối đã giải hoàn toàn, thực hiện chuỗi ngược sau:</p>
-          <code id="reverse">{inverse(snap.current.alg).join(' ')}</code>
-        </details>
+        <Collapsible className="setup-help">
+          <CollapsibleTrigger className="setup-help-trigger">Cách tạo lại trường hợp để tập trên Rubik thật</CollapsibleTrigger>
+          <CollapsibleContent>
+            <p>Từ khối đã giải hoàn toàn, thực hiện chuỗi ngược sau:</p>
+            <code id="reverse">{inverse(snap.current.alg).join(' ')}</code>
+          </CollapsibleContent>
+        </Collapsible>
       </div>
     </article>
   );

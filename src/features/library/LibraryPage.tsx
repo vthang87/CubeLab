@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LibraryViewer } from '@/features/player/LibraryViewer';
@@ -54,14 +55,21 @@ export function LibraryPage({ stage, current, learned, hideTokens, caseDescOverr
           <div id="cases" className="cases">
             {cases.length ? (
               cases.map(c => (
-                <button key={c.id} className={'case-item ' + (current.id === c.id ? 'active' : '')} data-id={c.id} onClick={() => onSelect(c)}>
+                <Button
+                  key={c.id}
+                  variant="ghost"
+                  className={'case-item h-auto w-full justify-start whitespace-normal font-medium ' + (current.id === c.id ? 'active' : '')}
+                  data-id={c.id}
+                  aria-pressed={current.id === c.id}
+                  onClick={() => onSelect(c)}
+                >
                   <MiniCube state={c.state} pitch={stage === 'cross' ? -0.5 : 0.53} />
                   <div>
                     <b>{c.name}</b>
                     <small>{c.alg}</small>
                   </div>
                   <span className="check">{learned.has(c.id) ? '✓' : ''}</span>
-                </button>
+                </Button>
               ))
             ) : (
               <p style={{ padding: 12 }}>Không có trường hợp phù hợp.</p>

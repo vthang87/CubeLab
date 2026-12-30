@@ -193,16 +193,17 @@ export function SolutionView({ candidate, active, onBack }: Props) {
       </div>
       <div id="solutionTokens" className="tokens" ref={tokensRef}>
         {a.map((x, i) => (
-          <button
+          <Button
             key={i}
-            className={'token ' + (i === tokenIndex ? 'current' : i < snap.solutionStep ? 'passed' : '')}
+            variant="outline"
+            className={'token h-auto min-w-[32px] px-2 py-2 font-bold ' + (i === tokenIndex ? 'current' : i < snap.solutionStep ? 'passed' : '')}
             data-index={i}
             aria-label={'Xem trước bước ' + (i + 1) + ': ' + x.move}
             aria-current={i === tokenIndex ? 'step' : undefined}
             onClick={() => player.jump(i)}
           >
             {x.move}
-          </button>
+          </Button>
         ))}
       </div>
       <p className="scan-small">Bấm Bước tiếp để xem từng nước xoay hoặc Tự chạy để mô phỏng liên tục toàn bộ lời giải. Nếu xoay khối thật nhầm, hãy sửa hoặc quét lại 6 mặt.</p>

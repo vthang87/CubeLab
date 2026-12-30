@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { palette, type Face } from '@/core/cube';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { useCamera } from '@/hooks/useCamera';
 import { SolutionView } from '@/features/player/SolutionView';
 import {
@@ -291,12 +293,12 @@ export function ScannerPage({ active, importedSearch }: Props) {
           </div>
           <div className="auto-scan-controls">
             <label className="auto-switch">
-              <input
+              <Checkbox
                 id="autoCapture"
-                type="checkbox"
                 checked={autoCapture}
-                onChange={e => {
-                  setAutoCapture(e.target.checked);
+                aria-label="Tự động chụp và chuyển mặt"
+                onCheckedChange={checked => {
+                  setAutoCapture(checked === true);
                   liveRef.current = resetLive(Date.now() + 400);
                 }}
               />
@@ -331,11 +333,12 @@ export function ScannerPage({ active, importedSearch }: Props) {
             </Button>
             <label className="file-action">
               Chọn ảnh
-              <input
+              <Input
                 id="photoFace"
                 type="file"
                 accept="image/*"
                 capture="environment"
+                aria-label="Chọn ảnh mặt Rubik"
                 onChange={async e => {
                   const f = e.target.files?.[0];
                   if (!f) return;
@@ -371,10 +374,12 @@ export function ScannerPage({ active, importedSearch }: Props) {
           </div>
           <div id="scanFaces" className="scan-faces">
             {scanOrder.map(f => (
-              <button
+              <Button
                 key={f}
-                className={'scan-face ' + (f === scanFace ? 'selected' : '')}
+                variant="outline"
+                className={'scan-face h-auto min-w-0 justify-start whitespace-normal font-medium ' + (f === scanFace ? 'selected' : '')}
                 data-face={f}
+                aria-pressed={f === scanFace}
                 onClick={() => {
                   setScanFace(f);
                   setPaint(f);
@@ -390,7 +395,7 @@ export function ScannerPage({ active, importedSearch }: Props) {
                 <span>
                   {scanNames[f]} {savedFaces.has(f) ? '✓' : ''}
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
           <div className="edit-face">
@@ -398,10 +403,12 @@ export function ScannerPage({ active, importedSearch }: Props) {
               <h4 id="editTitle">Mặt {scanNames[scanFace].toLowerCase()}</h4>
               <div id="editGrid" className="edit-grid">
                 {scanColors[scanFace].map((c, i) => (
-                  <button
+                  <Button
                     key={i}
                     type="button"
+                    variant="ghost"
                     disabled={i === 4}
+                    className="h-auto min-w-0 rounded-[5px] p-0 disabled:opacity-100"
                     style={{ background: scanColor(c) }}
                     aria-label={'Ô ' + (i + 1) + ': ' + (c ? scanNames[c] : 'chưa nhập')}
                     data-cell={i}
@@ -420,7 +427,7 @@ export function ScannerPage({ active, importedSearch }: Props) {
                     }}
                   >
                     {i === 4 ? '●' : c ? '' : '?'}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -428,10 +435,18 @@ export function ScannerPage({ active, importedSearch }: Props) {
               <p>Chọn màu bên dưới, rồi chạm vào ô cần sửa.</p>
               <div id="colorChoices" className="color-choices">
                 {scanOrder.map(f => (
-                  <button key={f} className={paint === f ? 'active' : ''} data-paint={f} onClick={() => setPaint(f)}>
+                  <Button
+                    key={f}
+                    variant="ghost"
+                    className={'h-auto min-w-0 flex-col gap-[5px] whitespace-normal px-[2px] py-[9px] text-xs font-medium ' + (paint === f ? 'active' : '')}
+                    data-paint={f}
+                    aria-pressed={paint === f}
+                    aria-label={'Tô màu ' + scanNames[f]}
+                    onClick={() => setPaint(f)}
+                  >
                     <i style={{ background: palette[f] }} />
                     {scanNames[f]}
-                  </button>
+                  </Button>
                 ))}
               </div>
               <p id="colorCounts" className="scan-small">
