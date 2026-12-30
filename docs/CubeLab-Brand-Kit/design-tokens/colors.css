@@ -1,0 +1,22 @@
+/* CubeLab brand tokens — compatible with CubeLab v6 */
+:root {
+  --brand-ink: #142A35;
+  --brand-primary: #0E7668;
+  --brand-mint: #38C5A8;
+  --brand-yellow: #F8D54C;
+  --brand-surface: #FFFFFF;
+  --brand-background: #F4F7F6;
+  --brand-soft: #E9F6F2;
+  --brand-muted: #536772;
+  --brand-border: #CADBD6;
+  --brand-error: #B52636;
+  --font-heading: "Manrope", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-algorithm: ui-monospace, "SF Mono", Consolas, monospace;
+  --cube-white: #F7F7F3;
+  --cube-yellow: #FBD849;
+  --cube-red: #ED4C53;
+  --cube-orange: #FF893D;
+  --cube-green: #22B887;
+  --cube-blue: #367CE9;
+}

@@ -6,15 +6,23 @@ Live: https://cubelab-cfop-thang.vthang87.chatgpt.site
 
 ## Chạy local
 
-Yêu cầu Node.js 18 trở lên. Không cần cài dependencies.
+Yêu cầu Node.js 18 trở lên.
 
 ```bash
+npm install
 npm run dev
 ```
 
 Mở http://localhost:8080. Camera hoạt động trên localhost hoặc HTTPS, khi trình duyệt được cấp quyền. Truy cập qua HTTP bằng địa chỉ IP LAN có thể không mở được camera.
 
-Có thể host trực tiếp thư mục dist/ trên Nginx, Caddy, Cloudflare Pages hoặc bất kỳ static web host nào. Không cần database hoặc backend.
+Build tĩnh:
+
+```bash
+npm run build
+npm run preview
+```
+
+`npm run build` ghi artifact vào `dist/` (kèm `manifest.webmanifest` và `sw.js`). Có thể host `dist/` trên Nginx, Caddy, Cloudflare Pages hoặc bất kỳ static web host nào. Không cần database hoặc backend. Service worker chỉ hoạt động trên bản build, không chạy trong `npm run dev`.
 
 ## Chức năng
 
@@ -22,33 +30,40 @@ Có thể host trực tiếp thư mục dist/ trên Nginx, Caddy, Cloudflare Pag
 - Quét camera thời gian thực, tự chụp khi màu ổn định, tự chuyển mặt.
 - Chỉnh thủ công 54 ô, kiểm tra mỗi màu đủ 9 ô.
 - Hiệu chỉnh góc xoay ảnh và hai quy ước vị trí đỏ/cam; xác nhận khi có phương án.
+- Sao chép mã 54 ô hoặc liên kết `?scan=` rút gọn; dán mã thô, mã base64url hoặc liên kết đầy đủ.
 - Tính lời giải CFOP bằng thuật toán local.
 - Mô hình 3D với animation xoay tầng, kéo góc nhìn, tự chạy, tạm dừng, tiến/lùi, đặt lại và chỉnh tốc độ.
 - Lưu tiến độ học trên localStorage.
+- Lưu trạng thái quét dở trên localStorage (`cubelab-scan-v1`); liên kết `?scan=` được ưu tiên hơn dữ liệu đã lưu.
+- Cài đặt như ứng dụng PWA và dùng offline sau lần tải đầu. Khi có bản mới, ứng dụng hỏi trước khi tải lại.
 
 ## Cấu trúc
 
 ```
-dist/
-  index.html      Giao diện, các màn hình học và giải
-  style.css       CSS responsive
-  cube.js        Mô hình 54 sticker, phép xoay và dữ liệu mẫu
-  animation.js   Renderer Canvas 3D, geometry và animation engine
-  solver.js      Cross pattern database, F2L/OLL/PLL search
-  app.js         Thư viện CFOP, học tập, trình phát mẫu
-  scan.js        Camera, hiệu chỉnh trạng thái, trình phát lời giải
-tests/
-  animation.test.js  Kiểm thử Node VM/DOM giả lập
-scripts/
-  serve.js       Static server cho development localhost
-AGENTS.md         Tài liệu bàn giao AI agent
+src/
+  core/                 cube.ts, solver.ts, animation.ts, animator.ts
+  features/library      Thư viện CFOP
+  features/scanner      Camera, hiệu chỉnh trạng thái, nhập ?scan=
+  features/player       Trình phát thư viện và lời giải
+  components/ui         Thành phần shadcn/ui
+  hooks                 useCamera, useTurnAnimator
+index.html              Điểm vào Vite
+vite.config.ts          Vite + React + Tailwind v4
+tests                   Vitest trong src/**/*.test.ts(x)
+AGENTS.md               Tài liệu bàn giao AI agent
+```
+
+## Scripts
+
+```bash
+npm run dev        # Vite, cổng 8080
+npm run build      # tsc -b && vite build → dist/
+npm run preview    # phục vụ bản build
+npm test           # vitest run
+npm run typecheck  # tsc -b
 ```
 
 ## Kiểm thử
-
-```bash
-npm test
-```
 
 Test kiểm tra 18 phép xoay hình học, trạng thái cuối của solver, tiến/lùi, pause/resume, autoplay và hủy animation. Dữ liệu camera thật và hiển thị trên iPhone cần kiểm thử trực tiếp.
 
