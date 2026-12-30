@@ -1,0 +1,230 @@
+import { useEffect, useMemo, useState } from 'react';
+import { apply, inverse, moves, seq, solved } from '@/core/cube';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card } from '@/components/ui/card';
+import { LibraryPage, firstCase } from '@/features/library/LibraryPage';
+import { getLibraryData, loadLearned, saveLearned, stageIcons, type LibraryStage } from '@/features/library/libraryData';
+import { ScannerPage } from '@/features/scanner/ScannerPage';
+import { parseScanParam } from '@/features/scanner/scanLogic';
+import type { LibraryCase } from '@/features/player/playback';
+
+type Page = 'scan' | 'learn' | 'notation' | 'practice';
+
+export default function App() {
+  const data = useMemo(() => getLibraryData(), []);
+  const imported = parseScanParam(location.search);
+  const [page, setPage] = useState<Page>(imported ? 'scan' : 'learn');
+  const [stage, setStage] = useState<LibraryStage>('cross');
+  const [current, setCurrent] = useState<LibraryCase>(() => firstCase('cross'));
+  const [learned, setLearned] = useState<Set<string>>(() => loadLearned());
+  const [hideTokens, setHideTokens] = useState(false);
+  const [caseDescOverride, setCaseDescOverride] = useState<string | null>(null);
+  const [practiceStage, setPracticeStage] = useState<LibraryStage>('cross');
+  const [scramble, setScramble] = useState('');
+  const [scrambleError, setScrambleError] = useState('');
+  const total = Object.values(data).flat().length;
+
+  useEffect(() => {
+    saveLearned(learned);
+  }, [learned]);
+
+  const switchStage = (k: LibraryStage) => {
+    setStage(k);
+    setPage('learn');
+    setCurrent(data[k][0]);
+    setHideTokens(false);
+    setCaseDescOverride(null);
+  };
+
+  const switchPage = (p: Page) => {
+    setPage(p);
+  };
+
+  return (
+    <>
+      <header>
+        <div className="brand">
+          <span className="logo">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <span>
+            Cube<span className="accent">Lab</span>
+            <small> / 3×3</small>
+          </span>
+        </div>
+        <Tabs value={page} onValueChange={v => switchPage(v as Page)}>
+          <TabsList>
+            <TabsTrigger value="scan" className="nav scan-nav" data-page="scan">
+              Quét Rubik
+            </TabsTrigger>
+            <TabsTrigger value="learn" className="nav" data-page="learn">
+              Thư viện
+            </TabsTrigger>
+            <TabsTrigger value="notation" className="nav" data-page="notation">
+              Ký hiệu
+            </TabsTrigger>
+            <TabsTrigger value="practice" className="nav" data-page="practice">
+              Luyện tập
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <span className="header-label">
+          <span className="dot" /> CFOP
+        </span>
+      </header>
+      <main>
+        {page !== 'scan' && (
+          <section className="intro">
+            <div>
+              <div className="eyebrow">PHƯƠNG PHÁP CFOP</div>
+              <h1>
+                Hiểu cách xoay.
+                <br />
+                <span>Giải nhanh hơn.</span>
+              </h1>
+              <p>Khám phá từng trường hợp, xem thuật toán hoạt động trên Rubik 3D và luyện tập theo nhịp của bạn.</p>
+            </div>
+            <div className="progress">
+              <div>
+                <span>Tiến độ học tập</span>
+                <b id="progressText">
+                  {learned.size} / {total}
+                </b>
+              </div>
+              <div className="track">
+                <i id="progressBar" style={{ width: (learned.size / total) * 100 + '%' }} />
+              </div>
+              <small>Công thức đã đánh dấu thuộc</small>
+            </div>
+          </section>
+        )}
+        {page === 'learn' && (
+          <section className="stages" id="stages">
+            {(Object.entries(data) as [LibraryStage, typeof data.cross][]).map(([k, list]) => (
+              <button key={k} className={'stage' + (stage === k ? ' active' : '')} data-stage={k} onClick={() => switchStage(k)}>
+                <span className="stage-icon">
+                  {stageIcons(k).map((c, i) => (
+                    <span key={i} style={{ background: c }} />
+                  ))}
+                </span>
+                <span>
+                  <b>{k.toUpperCase()}</b>
+                  <small>
+                    {getLibraryData()[k] && (k === 'cross' ? 'Chữ thập trắng' : k === 'f2l' ? 'Ghép cặp góc – cạnh' : k === 'oll' ? 'Làm vàng mặt trên' : 'Đưa về đúng vị trí')} · {list.length}
+                  </small>
+                </span>
+              </button>
+            ))}
+          </section>
+        )}
+        <section id="scan" className={'page' + (page === 'scan' ? '' : ' hidden')}>
+          <ScannerPage active={page === 'scan'} importedSearch={location.search} />
+        </section>
+        {page === 'learn' && (
+          <LibraryPage
+            stage={stage}
+            current={current}
+            learned={learned}
+            hideTokens={hideTokens}
+            caseDescOverride={caseDescOverride}
+            onSelect={c => {
+              setCurrent(c);
+              setHideTokens(false);
+              setCaseDescOverride(null);
+            }}
+            onMark={() => {
+              setLearned(prev => {
+                const next = new Set(prev);
+                if (next.has(current.id)) next.delete(current.id);
+                else next.add(current.id);
+                return next;
+              });
+            }}
+          />
+        )}
+        {page === 'notation' && (
+          <section id="notation" className="page">
+            <h2>Ký hiệu xoay</h2>
+            <p className="muted">Nhìn thẳng vào mặt được chọn. Một chữ cái là xoay 90° theo chiều kim đồng hồ; dấu ' là ngược chiều, và 2 là 180°.</p>
+            <div className="notation-grid" id="notationGrid">
+              {Object.entries({ R: 'Mặt phải', L: 'Mặt trái', U: 'Mặt trên', D: 'Mặt dưới', F: 'Mặt trước', B: 'Mặt sau' }).map(([k, v]) => (
+                <div className="notation-card" key={k}>
+                  <strong>{k}</strong>
+                  <div>
+                    <b>{v}</b>
+                    <p>
+                      {k} · {k}' · {k}2
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {page === 'practice' && (
+          <section id="practice" className="page">
+            <Card className="practice-box">
+              <h2>Luyện công thức ngẫu nhiên</h2>
+              <p id="practiceDesc">Chọn nhóm và thử nhận dạng trước khi xem lời giải.</p>
+              <select id="practiceStage" value={practiceStage} onChange={e => setPracticeStage(e.target.value as LibraryStage)}>
+                <option value="cross">Cross</option>
+                <option value="f2l">F2L</option>
+                <option value="oll">OLL</option>
+                <option value="pll">PLL</option>
+              </select>{' '}
+              <Button
+                className="primary"
+                variant="primary"
+                id="random"
+                onClick={() => {
+                  const list = data[practiceStage];
+                  const c = list[Math.floor(Math.random() * list.length)];
+                  switchStage(practiceStage);
+                  setCurrent(c);
+                  setHideTokens(true);
+                  setCaseDescOverride('Thử nhận dạng trường hợp trước khi xem công thức.');
+                  window.setTimeout(() => setHideTokens(false), 3500);
+                  requestAnimationFrame(() => document.getElementById('viewer')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                }}
+              >
+                Chọn trường hợp
+              </Button>
+              <div id="practiceResult" />
+            </Card>
+            <Card className="practice-box">
+              <h2>Kiểm tra chuỗi xáo trộn</h2>
+              <p>Nhập một chuỗi xoay từ khối đã giải. CubeLab sẽ mô phỏng và đưa ra chuỗi đảo ngược để giải lại (không phải bộ giải CFOP tự động cho trạng thái màu nhập tay).</p>
+              <textarea id="scramble" placeholder="R U R' U' F2 D" value={scramble} onChange={e => setScramble(e.target.value)} />
+              <Button
+                className="primary"
+                variant="primary"
+                id="solveScramble"
+                onClick={() => {
+                  const a = seq(scramble.replaceAll('’', "'").toUpperCase());
+                  if (!a.length || a.some(m => !moves[m])) {
+                    setScrambleError("Nhập chuỗi hợp lệ bằng R, L, U, D, F, B và dấu ' hoặc 2.");
+                    return;
+                  }
+                  setScrambleError('');
+                  setPage('learn');
+                  setCurrent({ stage: 'custom', id: 'custom', name: 'Giải chuỗi xáo trộn', state: apply(solved, a), alg: inverse(a).join(' ') });
+                  requestAnimationFrame(() => document.getElementById('viewer')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                }}
+              >
+                Mô phỏng chuỗi giải
+              </Button>
+              <p id="scrambleError">{scrambleError}</p>
+            </Card>
+          </section>
+        )}
+      </main>
+      <footer>
+        CubeLab <span>·</span> Học Rubik theo cách trực quan
+      </footer>
+    </>
+  );
+}
