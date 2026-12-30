@@ -397,8 +397,9 @@ export function ScannerPage({ active, importedSearch }: Props) {
           <h2>Giải khối Rubik của bạn</h2>
           <p>Quét đủ 6 mặt, kiểm tra màu, rồi thực hiện lời giải theo CFOP.</p>
         </div>
-        <div className="scan-head-actions">
+        <div className="scan-head-actions flex flex-wrap items-center gap-2">
           <Button
+            className="h-11"
             id="clearScan"
             onClick={() => {
               stopScanner();
@@ -409,6 +410,7 @@ export function ScannerPage({ active, importedSearch }: Props) {
             Quét lại tất cả
           </Button>
           <Button
+            className="h-11"
             id="clearScanStorage"
             aria-label="Xoá dữ liệu quét"
             onClick={() => {
@@ -479,10 +481,10 @@ export function ScannerPage({ active, importedSearch }: Props) {
               {autoCapture ? 'Giữ yên khoảng 1–2 giây' : 'Bấm nút Chụp mặt này'}
             </span>
           </div>
-          <div className="camera-actions">
+          <div className="camera-actions flex flex-wrap items-center gap-2">
             <Button
               id="captureFace"
-              className="primary"
+              className="primary h-11"
               variant="primary"
               disabled={!cameraLive}
               onClick={() => {
@@ -499,10 +501,10 @@ export function ScannerPage({ active, importedSearch }: Props) {
             >
               Chụp mặt này
             </Button>
-            <Button id="stopCamera" disabled={!cameraLive} onClick={stopScanner}>
+            <Button className="h-11" id="stopCamera" disabled={!cameraLive} onClick={stopScanner}>
               Tắt camera
             </Button>
-            <label className="file-action">
+            <label className="file-action inline-flex h-11 items-center">
               Chọn ảnh
               <Input
                 id="photoFace"
@@ -535,8 +537,9 @@ export function ScannerPage({ active, importedSearch }: Props) {
             {cameraStatus}
           </p>
           <p className="scan-small">Căn mặt vuông góc với camera, tránh ánh sáng phản chiếu. Nếu không cấp quyền camera, bạn vẫn có thể nhập màu bên cạnh hoặc chọn ảnh vuông cận mặt Rubik.</p>
-          <div className="scan-share">
+          <div className="scan-share flex flex-wrap items-center gap-2">
             <Button
+              className="h-11"
               id="copyScanCode"
               disabled={!scanComplete}
               aria-label="Sao chép mã"
@@ -545,6 +548,7 @@ export function ScannerPage({ active, importedSearch }: Props) {
               Sao chép mã
             </Button>
             <Button
+              className="h-11"
               id="copyScanLink"
               disabled={!scanComplete}
               aria-label="Sao chép liên kết"
@@ -558,15 +562,16 @@ export function ScannerPage({ active, importedSearch }: Props) {
             </Button>
             {!scanComplete ? <span className="scan-small">Cần quét đủ 6 mặt</span> : null}
             {copyFeedback ? <span className="scan-small">{copyFeedback}</span> : null}
-            <div className="scan-paste">
+            <div className="scan-paste flex flex-wrap items-center gap-2">
               <Input
                 id="pasteScan"
+                className="h-11 min-w-[12rem] flex-1"
                 value={pasteValue}
                 onChange={e => setPasteValue(e.target.value)}
                 placeholder="Dán mã hoặc liên kết quét"
                 aria-label="Dán mã hoặc liên kết quét"
               />
-              <Button id="loadScanCode" aria-label="Nạp mã" onClick={() => applyImportedScan(pasteValue)}>
+              <Button className="h-11" id="loadScanCode" aria-label="Nạp mã" onClick={() => applyImportedScan(pasteValue)}>
                 Nạp mã
               </Button>
             </div>
@@ -661,13 +666,13 @@ export function ScannerPage({ active, importedSearch }: Props) {
               </p>
             </div>
           </div>
-          <div className="scan-footer">
-            <Button id="nextFace" disabled={scanColors[scanFace].some(x => !x)} onClick={() => advanceFace()}>
+          <div className="scan-footer flex flex-wrap items-center gap-2">
+            <Button className="h-11" id="nextFace" disabled={scanColors[scanFace].some(x => !x)} onClick={() => advanceFace()}>
               Lưu mặt & tiếp tục
             </Button>
             <Button
               id="solveScanned"
-              className="primary"
+              className="primary h-11"
               variant="primary"
               disabled={savedFaces.size !== 6 || solving}
               onClick={() => {

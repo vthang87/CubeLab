@@ -172,20 +172,20 @@ export function LibraryViewer({ current, learned, hideTokens, caseDescOverride, 
             onValueChange={v => player.go(v[0] ?? 0)}
           />
         </div>
-        <div className="controls">
-          <Button id="reset" title="Về đầu" aria-label="Về đầu" disabled={snap.step === 0 && !snap.animatorActive} onClick={() => player.reset()}>
+        <div className="controls flex flex-wrap items-center gap-2">
+          <Button className="h-11" id="reset" title="Về đầu" aria-label="Về đầu" disabled={snap.step === 0 && !snap.animatorActive} onClick={() => player.reset()}>
             |◀
           </Button>
-          <Button id="prev" title="Bước trước" aria-label="Bước trước" disabled={snap.animatorActive || snap.step === 0} onClick={() => player.prev()}>
+          <Button className="h-11" id="prev" title="Bước trước" aria-label="Bước trước" disabled={snap.animatorActive || snap.step === 0} onClick={() => player.prev()}>
             ◀
           </Button>
-          <Button className="primary" variant="primary" id="play" onClick={() => player.playToggle()}>
+          <Button className="primary h-11" variant="primary" id="play" onClick={() => player.playToggle()}>
             {snap.playing ? '⏸ Tạm dừng' : '▶ Chạy'}
           </Button>
-          <Button id="next" title="Bước sau" aria-label="Bước sau" disabled={snap.animatorActive || snap.step === alg.length} onClick={() => player.next()}>
+          <Button className="h-11" id="next" title="Bước sau" aria-label="Bước sau" disabled={snap.animatorActive || snap.step === alg.length} onClick={() => player.next()}>
             ▶
           </Button>
-          <Button id="end" title="Đến cuối" aria-label="Đến cuối" disabled={snap.step === alg.length && !snap.animatorActive} onClick={() => player.end()}>
+          <Button className="h-11" id="end" title="Đến cuối" aria-label="Đến cuối" disabled={snap.step === alg.length && !snap.animatorActive} onClick={() => player.end()}>
             ▶|
           </Button>
           <Select
@@ -195,7 +195,7 @@ export function LibraryViewer({ current, learned, hideTokens, caseDescOverride, 
               speedRef.current = Number(v);
             }}
           >
-            <SelectTrigger id="speed" aria-label="Tốc độ">
+            <SelectTrigger id="speed" className="h-11 w-24" aria-label="Tốc độ">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

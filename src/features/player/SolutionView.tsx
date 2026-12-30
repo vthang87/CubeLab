@@ -153,16 +153,16 @@ export function SolutionView({ candidate, active, onBack }: Props) {
           <div className="track">
             <i id="solveBar" style={{ width: (a.length ? (snap.solutionStep / a.length) * 100 : 100) + '%' }} />
           </div>
-          <div className="solve-controls">
-            <Button id="solvePrev" disabled={snap.animatorActive || snap.solutionStep === 0} onClick={() => player.prev()}>
+          <div className="solve-controls flex flex-wrap items-center gap-2">
+            <Button className="h-11" id="solvePrev" disabled={snap.animatorActive || snap.solutionStep === 0} onClick={() => player.prev()}>
               Lùi
             </Button>
-            <Button id="solveNext" className="primary" variant="primary" disabled={snap.animatorActive || snap.solutionStep === a.length} onClick={() => player.next()}>
+            <Button id="solveNext" className="primary h-11" variant="primary" disabled={snap.animatorActive || snap.solutionStep === a.length} onClick={() => player.next()}>
               Bước tiếp
             </Button>
           </div>
-          <div className="solve-autoplay">
-            <Button id="solveAuto" className="primary" variant="primary" disabled={!a.length} onClick={() => player.playToggle()}>
+          <div className="solve-autoplay flex flex-wrap items-center gap-2">
+            <Button id="solveAuto" className="primary h-11" variant="primary" disabled={!a.length} onClick={() => player.playToggle()}>
               {snap.solutionPlaying ? '⏸ Tạm dừng' : snap.solutionStep === a.length ? '▶ Chạy lại' : '▶ Tự chạy'}
             </Button>
             <label htmlFor="solveSpeed">Tốc độ</label>
@@ -173,7 +173,7 @@ export function SolutionView({ candidate, active, onBack }: Props) {
                 speedRef.current = Number(v) || 1;
               }}
             >
-              <SelectTrigger id="solveSpeed">
+              <SelectTrigger id="solveSpeed" className="h-11 w-24">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -183,7 +183,7 @@ export function SolutionView({ candidate, active, onBack }: Props) {
                 <SelectItem value="2">2×</SelectItem>
               </SelectContent>
             </Select>
-            <Button id="solveReset" title="Về bước đầu" disabled={snap.solutionStep === 0 && !snap.animatorActive && !snap.solutionPlaying} onClick={() => player.reset()}>
+            <Button className="h-11" id="solveReset" title="Về bước đầu" disabled={snap.solutionStep === 0 && !snap.animatorActive && !snap.solutionPlaying} onClick={() => player.reset()}>
               Về đầu
             </Button>
           </div>

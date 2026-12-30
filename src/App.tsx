@@ -173,58 +173,62 @@ export default function App() {
             <Card className="practice-box">
               <h2>Luyện công thức ngẫu nhiên</h2>
               <p id="practiceDesc">Chọn nhóm và thử nhận dạng trước khi xem lời giải.</p>
-              <Select value={practiceStage} onValueChange={v => setPracticeStage(v as LibraryStage)}>
-                <SelectTrigger id="practiceStage" aria-label="Chọn nhóm luyện tập">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cross">Cross</SelectItem>
-                  <SelectItem value="f2l">F2L</SelectItem>
-                  <SelectItem value="oll">OLL</SelectItem>
-                  <SelectItem value="pll">PLL</SelectItem>
-                </SelectContent>
-              </Select>{' '}
-              <Button
-                className="primary"
-                variant="primary"
-                id="random"
-                onClick={() => {
-                  const list = data[practiceStage];
-                  const c = list[Math.floor(Math.random() * list.length)];
-                  switchStage(practiceStage);
-                  setCurrent(c);
-                  setHideTokens(true);
-                  setCaseDescOverride('Thử nhận dạng trường hợp trước khi xem công thức.');
-                  window.setTimeout(() => setHideTokens(false), 3500);
-                  requestAnimationFrame(() => document.getElementById('viewer')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-                }}
-              >
-                Chọn trường hợp
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Select value={practiceStage} onValueChange={v => setPracticeStage(v as LibraryStage)}>
+                  <SelectTrigger id="practiceStage" className="h-11 w-40" aria-label="Chọn nhóm luyện tập">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cross">Cross</SelectItem>
+                    <SelectItem value="f2l">F2L</SelectItem>
+                    <SelectItem value="oll">OLL</SelectItem>
+                    <SelectItem value="pll">PLL</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  className="primary h-11"
+                  variant="primary"
+                  id="random"
+                  onClick={() => {
+                    const list = data[practiceStage];
+                    const c = list[Math.floor(Math.random() * list.length)];
+                    switchStage(practiceStage);
+                    setCurrent(c);
+                    setHideTokens(true);
+                    setCaseDescOverride('Thử nhận dạng trường hợp trước khi xem công thức.');
+                    window.setTimeout(() => setHideTokens(false), 3500);
+                    requestAnimationFrame(() => document.getElementById('viewer')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                  }}
+                >
+                  Chọn trường hợp
+                </Button>
+              </div>
               <div id="practiceResult" />
             </Card>
             <Card className="practice-box">
               <h2>Kiểm tra chuỗi xáo trộn</h2>
               <p>Nhập một chuỗi xoay từ khối đã giải. CubeLab sẽ mô phỏng và đưa ra chuỗi đảo ngược để giải lại (không phải bộ giải CFOP tự động cho trạng thái màu nhập tay).</p>
               <Textarea id="scramble" placeholder="R U R' U' F2 D" value={scramble} onChange={e => setScramble(e.target.value)} />
-              <Button
-                className="primary"
-                variant="primary"
-                id="solveScramble"
-                onClick={() => {
-                  const a = seq(scramble.replaceAll('’', "'").toUpperCase());
-                  if (!a.length || a.some(m => !moves[m])) {
-                    setScrambleError("Nhập chuỗi hợp lệ bằng R, L, U, D, F, B và dấu ' hoặc 2.");
-                    return;
-                  }
-                  setScrambleError('');
-                  setPage('learn');
-                  setCurrent({ stage: 'custom', id: 'custom', name: 'Giải chuỗi xáo trộn', state: apply(solved, a), alg: inverse(a).join(' ') });
-                  requestAnimationFrame(() => document.getElementById('viewer')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-                }}
-              >
-                Mô phỏng chuỗi giải
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  className="primary h-11"
+                  variant="primary"
+                  id="solveScramble"
+                  onClick={() => {
+                    const a = seq(scramble.replaceAll('’', "'").toUpperCase());
+                    if (!a.length || a.some(m => !moves[m])) {
+                      setScrambleError("Nhập chuỗi hợp lệ bằng R, L, U, D, F, B và dấu ' hoặc 2.");
+                      return;
+                    }
+                    setScrambleError('');
+                    setPage('learn');
+                    setCurrent({ stage: 'custom', id: 'custom', name: 'Giải chuỗi xáo trộn', state: apply(solved, a), alg: inverse(a).join(' ') });
+                    requestAnimationFrame(() => document.getElementById('viewer')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                  }}
+                >
+                  Mô phỏng chuỗi giải
+                </Button>
+              </div>
               <p id="scrambleError">{scrambleError}</p>
             </Card>
           </section>

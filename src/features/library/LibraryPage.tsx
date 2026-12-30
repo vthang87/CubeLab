@@ -32,10 +32,10 @@ export function LibraryPage({ stage, current, learned, hideTokens, caseDescOverr
           <h2 id="stageTitle">{meta[stage].title}</h2>
           <p id="stageDesc">{meta[stage].desc}</p>
         </div>
-        <div className="filters">
-          <Input id="search" placeholder="Tìm công thức..." aria-label="Tìm công thức" value={query} onChange={e => setQuery(e.target.value)} />
+        <div className="filters flex flex-wrap items-center gap-2">
+          <Input id="search" className="h-11 min-w-[12rem] flex-1" placeholder="Tìm công thức..." aria-label="Tìm công thức" value={query} onChange={e => setQuery(e.target.value)} />
           <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger id="filter" aria-label="Lọc tiến độ">
+            <SelectTrigger id="filter" className="h-11 w-40" aria-label="Lọc tiến độ">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
