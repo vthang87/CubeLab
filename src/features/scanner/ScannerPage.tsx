@@ -31,6 +31,7 @@ import {
   type ScanCandidate,
   type ScanColors,
 } from './scanLogic';
+import { clearScanState, isBlankScan, loadScanState, saveScanState, serializeScanState, storedToRuntime } from './scanStorage';
 
 type Props = {
   active: boolean;
@@ -46,14 +47,48 @@ export function ScannerPage({ active, importedSearch }: Props) {
     c.width = c.height = 300;
     return c;
   }, []);
-  const [scanColors, setScanColors] = useState<ScanColors>(() => emptyScanColors());
-  const [scanRaw, setScanRaw] = useState<Partial<Record<Face, RGB[]>>>({});
-  const [manualEdits, setManualEdits] = useState<Partial<Record<Face, Set<number>>>>({});
-  const [savedFaces, setSavedFaces] = useState<Set<Face>>(new Set());
-  const [scanFace, setScanFace] = useState<Face>('F');
-  const [paint, setPaint] = useState<Face>('F');
+  const boot = useMemo(() => {
+    const parsed = parseScanParam(importedSearch);
+    if (parsed) {
+      return {
+        scanColors: parsed.scanColors,
+        savedFaces: parsed.savedFaces,
+        scanFace: 'F' as Face,
+        scanRaw: {} as Partial<Record<Face, RGB[]>>,
+        manualEdits: {} as Partial<Record<Face, Set<number>>>,
+        fromUrl: true,
+        fromStorage: false,
+      };
+    }
+    const stored = loadScanState();
+    if (stored) {
+      const runtime = storedToRuntime(stored);
+      return { ...runtime, fromUrl: false, fromStorage: true };
+    }
+    return {
+      scanColors: emptyScanColors(),
+      savedFaces: new Set<Face>(),
+      scanFace: 'F' as Face,
+      scanRaw: {} as Partial<Record<Face, RGB[]>>,
+      manualEdits: {} as Partial<Record<Face, Set<number>>>,
+      fromUrl: false,
+      fromStorage: false,
+    };
+  }, [importedSearch]);
+  const [scanColors, setScanColors] = useState<ScanColors>(() => boot.scanColors);
+  const [scanRaw, setScanRaw] = useState<Partial<Record<Face, RGB[]>>>(() => boot.scanRaw);
+  const [manualEdits, setManualEdits] = useState<Partial<Record<Face, Set<number>>>>(() => boot.manualEdits);
+  const [savedFaces, setSavedFaces] = useState<Set<Face>>(() => boot.savedFaces);
+  const [scanFace, setScanFace] = useState<Face>(() => boot.scanFace);
+  const [paint, setPaint] = useState<Face>(() => boot.scanFace);
   const [autoCapture, setAutoCapture] = useState(true);
-  const [cameraStatus, setCameraStatus] = useState('Ảnh chỉ được xử lý trên thiết bị, không tải lên máy chủ.');
+  const [cameraStatus, setCameraStatus] = useState(() =>
+    boot.fromUrl
+      ? 'Đã nạp dữ liệu 6 mặt từ liên kết. Kiểm tra rồi tính lời giải.'
+      : boot.fromStorage
+        ? 'Đã khôi phục dữ liệu quét đã lưu trên thiết bị.'
+        : 'Ảnh chỉ được xử lý trên thiết bị, không tải lên máy chủ.',
+  );
   const [scanError, setScanError] = useState('');
   const [candidates, setCandidates] = useState<ScanCandidate[] | null>(null);
   const [solution, setSolution] = useState<ScanCandidate | null>(null);
@@ -87,6 +122,7 @@ export function ScannerPage({ active, importedSearch }: Props) {
     setPaint('F');
     setScanError('');
     setSolution(null);
+    clearScanState();
   };
 
   useEffect(() => {
@@ -94,8 +130,54 @@ export function ScannerPage({ active, importedSearch }: Props) {
     if (!parsed) return;
     setScanColors(parsed.scanColors);
     setSavedFaces(parsed.savedFaces);
+    setScanRaw({});
+    setManualEdits({});
     setCameraStatus('Đã nạp dữ liệu 6 mặt từ liên kết. Kiểm tra rồi tính lời giải.');
+    saveScanState(
+      serializeScanState({
+        scanColors: parsed.scanColors,
+        savedFaces: parsed.savedFaces,
+        scanFace: 'F',
+        manualEdits: {},
+        scanRaw: {},
+      }),
+    );
   }, [importedSearch]);
+
+  useEffect(() => {
+    if (boot.fromUrl || !boot.fromStorage || boot.savedFaces.size !== 6) return;
+    if (Object.values(boot.scanColors).flat().some(x => !x)) return;
+    try {
+      if (!colorCountsOK(boot.scanColors)) return;
+      const found = findScanSolutions(boot.scanColors);
+      if (!found.length) {
+        setScanError('Đủ 9 ô mỗi màu nhưng không tạo thành khối Rubik hợp lệ, kể cả sau khi thử mọi hướng xoay ảnh. Hãy kiểm tra lại màu hoặc quét lại các mặt.');
+        return;
+      }
+      setCandidates(found);
+    } catch (e) {
+      setScanError(e instanceof Error ? e.message : String(e));
+    }
+  }, [boot]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (isBlankScan({ scanColors, savedFaces, scanRaw, manualEdits })) {
+        clearScanState();
+        return;
+      }
+      saveScanState(
+        serializeScanState({
+          scanColors,
+          savedFaces,
+          scanFace,
+          manualEdits,
+          scanRaw,
+        }),
+      );
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [scanColors, savedFaces, scanFace, manualEdits, scanRaw]);
 
   const stopScanner = () => {
     camera.stop();
@@ -239,16 +321,29 @@ export function ScannerPage({ active, importedSearch }: Props) {
           <h2>Giải khối Rubik của bạn</h2>
           <p>Quét đủ 6 mặt, kiểm tra màu, rồi thực hiện lời giải theo CFOP.</p>
         </div>
-        <Button
-          id="clearScan"
-          onClick={() => {
-            stopScanner();
-            resetScan();
-            setCameraStatus('Ảnh chỉ được xử lý trên thiết bị, không tải lên máy chủ.');
-          }}
-        >
-          Quét lại tất cả
-        </Button>
+        <div className="scan-head-actions">
+          <Button
+            id="clearScan"
+            onClick={() => {
+              stopScanner();
+              resetScan();
+              setCameraStatus('Ảnh chỉ được xử lý trên thiết bị, không tải lên máy chủ.');
+            }}
+          >
+            Quét lại tất cả
+          </Button>
+          <Button
+            id="clearScanStorage"
+            aria-label="Xoá dữ liệu quét"
+            onClick={() => {
+              stopScanner();
+              resetScan();
+              setCameraStatus('Ảnh chỉ được xử lý trên thiết bị, không tải lên máy chủ.');
+            }}
+          >
+            Xoá dữ liệu quét
+          </Button>
+        </div>
       </div>
       <div id="scanEditor" className="scan-layout">
         <div className="scan-card">

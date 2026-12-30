@@ -39,6 +39,7 @@ p{margin:6px 0;color:var(--muted)}
 .stage b{font-size:19px;display:block;line-height:1.2}
 .stage small{display:block;color:var(--muted);font-size:13px;margin-top:5px}
 .section-head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:17px}
+.scan-head-actions{display:flex;gap:8px;flex-wrap:wrap}
 h2{font-size:26px;line-height:1.2;margin:0 0 7px;letter-spacing:-.7px}
 .filters{display:flex;gap:8px;flex-wrap:wrap}
 .workspace{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}

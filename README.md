@@ -33,6 +33,7 @@ npm run preview
 - Tính lời giải CFOP bằng thuật toán local.
 - Mô hình 3D với animation xoay tầng, kéo góc nhìn, tự chạy, tạm dừng, tiến/lùi, đặt lại và chỉnh tốc độ.
 - Lưu tiến độ học trên localStorage.
+- Lưu trạng thái quét dở trên localStorage (`cubelab-scan-v1`); liên kết `?scan=` được ưu tiên hơn dữ liệu đã lưu.
 
 ## Cấu trúc
 
