@@ -9,10 +9,11 @@ import { useTurnAnimator } from '@/hooks/useTurnAnimator';
 
 type Props = {
   candidate: ScanCandidate;
+  active: boolean;
   onBack: () => void;
 };
 
-export function SolutionView({ candidate, onBack }: Props) {
+export function SolutionView({ candidate, active, onBack }: Props) {
   const speedRef = useRef(1);
   const [speed, setSpeed] = useState('1');
   const [, bump] = useState(0);
@@ -40,6 +41,10 @@ export function SolutionView({ candidate, onBack }: Props) {
     player.openSolution(candidate);
     animRef.current = null;
   }, [candidate, player]);
+
+  useEffect(() => {
+    if (!active) player.stopSolution();
+  }, [active, player]);
 
   useEffect(() => {
     const onHide = () => {

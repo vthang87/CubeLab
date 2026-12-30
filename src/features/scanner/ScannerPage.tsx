@@ -227,7 +227,7 @@ export function ScannerPage({ active, importedSearch }: Props) {
   const cameraLive = !!camera.stream;
 
   if (solution) {
-    return <SolutionView candidate={solution} onBack={() => setSolution(null)} />;
+    return <SolutionView candidate={solution} active={active} onBack={() => setSolution(null)} />;
   }
 
   return (
