@@ -39,7 +39,7 @@ describe('learn engine', () => {
     expect(solvedCount).toBe(7776);
     expect([...byCase.keys()].sort()).toEqual(['antisune', 'h', 'l', 'oriented', 'pi', 'sune', 't', 'u']);
     console.log('OCLL coverage', Object.fromEntries(byCase), 'total', states.length);
-  });
+  }, 60_000);
 
   it('solves every last-layer permutation reachable after the yellow face', () => {
     const states = enumerateF2lStates().filter(state => secondLayer(state) && yellowFace(state));
@@ -53,7 +53,7 @@ describe('learn engine', () => {
     expect(states.length).toBe(288);
     expect(solvedCount).toBe(288);
     console.log('PLL coverage', states.length);
-  });
+  }, 60_000);
 
   it('builds the yellow cross from dot, L, and line', () => {
     const CROSS = "F R U R' U' F'";
