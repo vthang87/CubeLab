@@ -47,16 +47,10 @@ export default function App() {
     <>
       <header>
         <div className="brand">
-          <span className="logo">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>
-            Cube<span className="accent">Lab</span>
-            <small> / 3×3</small>
-          </span>
+          <picture>
+            <source media="(max-width: 420px)" srcSet="./symbol.svg" />
+            <img className="brand-logo" src="./logo-primary.svg" alt="CubeLab" />
+          </picture>
         </div>
         <Tabs value={page} onValueChange={v => switchPage(v as Page)}>
           <TabsList>

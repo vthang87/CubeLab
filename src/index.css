@@ -7,14 +7,10 @@ button,input,select,textarea{font:inherit}
 button,select{cursor:pointer}
 header{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1240px)/2));gap:20px}
 header nav{display:flex;gap:7px}
-.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:24px;font-weight:850;letter-spacing:-1.2px}
-.brand small{font-size:13px;color:#8a97a5;letter-spacing:0;font-weight:500}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand picture{display:flex;align-items:center}
+.brand-logo{display:block;height:40px;width:auto;min-width:120px}
 .accent{color:var(--accent)}
-.logo{display:grid;grid-template-columns:repeat(2,12px);gap:3px;transform:rotate(-9deg)}
-.logo i{width:12px;height:12px;border-radius:3px;background:#119981}
-.logo i:nth-child(2){background:#e5b944}
-.logo i:nth-child(3){background:#4c83db}
-.logo i:nth-child(4){background:#f17154}
 .nav{border:0;background:transparent;color:var(--muted);padding:10px 15px}
 .nav.active,.nav[data-state=active]{background:#e6f3ef;color:var(--accent)}
 .header-label{font-weight:700;color:#657382;font-size:13px;white-space:nowrap}
@@ -169,8 +165,8 @@ footer span{margin:0 6px}
 .solve-controls #solvePrev{min-width:72px}
 @media(max-width:800px){
   header{padding:0 15px;gap:8px;height:60px}
-  .header-label,.brand small{display:none}
-  .brand{font-size:20px}
+  .header-label{display:none}
+  .brand-logo{height:36px}
   .nav{padding:8px;font-size:13px}
   .intro{align-items:stretch;flex-direction:column}
   .progress{min-width:0}
@@ -205,4 +201,5 @@ footer span{margin:0 6px}
 }
 @media(max-width:520px){.candidate-faces{grid-template-columns:repeat(3,1fr)}.candidate-faces small{min-height:18px}}
 @media(max-width:420px){.solve-autoplay{display:grid;grid-template-columns:1fr auto auto;gap:8px}.solve-autoplay .primary{grid-column:1/-1}.solve-autoplay label{align-self:center}.solve-autoplay #solveReset{justify-self:end}.solve-controls #solveNext{min-width:0}.solve-canvas{height:285px}}
-@media(max-width:380px){.logo{display:none}.brand{font-size:18px}.nav{padding:7px 6px}.stage-icon{display:none}.cases{grid-template-columns:1fr}.canvas-wrap{height:270px}}
+@media(max-width:420px){.brand-logo{height:36px;width:36px;min-width:36px}}
+@media(max-width:380px){.nav{padding:7px 6px}.stage-icon{display:none}.cases{grid-template-columns:1fr}.canvas-wrap{height:270px}}
