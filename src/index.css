@@ -292,3 +292,20 @@ footer span{margin:0 8px}
   .learn-layer-card{grid-template-columns:1fr}
   .learn-layer-cube{height:160px}
 }
+.lesson-screen{min-width:0}
+.lesson-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+.lesson-breadcrumb{font-weight:700;color:var(--foreground);margin:0}
+.lesson-section{padding:16px;margin:16px 0;min-width:0}
+.lesson-section h2{font-size:22px}
+.lesson-goal{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px;align-items:center}
+.learn-goal-wrap{height:140px;border-radius:12px;background:var(--brand-ink);overflow:hidden}
+.lesson-cases{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lesson-cases button{white-space:normal;height:auto;text-align:left}
+.learn-canvas-wrap{margin:12px 0;height:300px}
+.lesson-checkpoints{margin:12px 0 0;padding-left:20px}
+.lesson-checkpoints li{margin:6px 0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:430px){
+  .lesson-goal{grid-template-columns:1fr}
+  .learn-canvas-wrap{height:270px}
+}

@@ -11,6 +11,7 @@ import { ScannerPage } from '@/features/scanner/ScannerPage';
 import { resolveScanSearch } from '@/features/scanner/scanCodec';
 import type { LibraryCase } from '@/features/player/playback';
 import { LearnHome } from '@/features/learn/LearnHome';
+import { LessonScreen } from '@/features/learn/LessonScreen';
 import { loadLearnProgress, saveLearnProgress, type LearnProgress } from '@/learn/progress';
 
 type Area = 'learn' | 'advanced';
@@ -86,12 +87,19 @@ export default function App() {
           />
         )}
         {area === 'learn' && openLessonId && (
-          <section className="page">
-            <Button className="min-h-11" variant="outline" onClick={() => setOpenLessonId(null)}>
-              Về trang học
-            </Button>
-            <h2>Bài {openLessonId}</h2>
-          </section>
+          <LessonScreen
+            lessonId={openLessonId}
+            progress={learnProgress}
+            onBack={() => setOpenLessonId(null)}
+            onSelectCase={caseId => {
+              setLearnProgress(prev => {
+                if (prev.currentCaseId === caseId && prev.currentLessonId === openLessonId) return prev;
+                const next = { ...prev, currentLessonId: openLessonId, currentCaseId: caseId };
+                saveLearnProgress(next);
+                return next;
+              });
+            }}
+          />
         )}
         {area === 'advanced' && (
           <>
