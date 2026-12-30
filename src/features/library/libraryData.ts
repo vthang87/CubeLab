@@ -3,10 +3,10 @@ import { apply, f2, inverse, oll, pll, seq, solved, type CaseEntry } from '@/cor
 export type LibraryStage = 'cross' | 'f2l' | 'oll' | 'pll';
 
 export const meta: Record<LibraryStage, { title: string; short: string; desc: string; color: string }> = {
-  cross: { title: 'Cross · Tạo chữ thập', short: 'Chữ thập trắng', desc: 'Đưa 4 cạnh trắng về mặt dưới và khớp màu với các tâm bên. Luyện các tình huống mẫu.', color: '#f3f5f4' },
-  f2l: { title: 'F2L · Hai tầng đầu', short: 'Ghép cặp góc – cạnh', desc: 'Ghép góc trắng và cạnh tương ứng, đưa vào khe trước-phải. 41 trường hợp khác nhau (bỏ qua xoay U).', color: '#43b68e' },
-  oll: { title: 'OLL · Định hướng tầng cuối', short: 'Làm vàng mặt trên', desc: '57 trường hợp định hướng mặt vàng; giữ nguyên hai tầng đầu.', color: '#edc34e' },
-  pll: { title: 'PLL · Hoán vị tầng cuối', short: 'Đưa về đúng vị trí', desc: '21 trường hợp hoán vị tầng cuối, hoàn tất khối Rubik.', color: '#618de4' },
+  cross: { title: 'Cross · Tạo chữ thập', short: 'Chữ thập trắng', desc: 'Đưa 4 cạnh trắng về mặt dưới và khớp màu với các tâm bên. Luyện các tình huống mẫu.', color: 'var(--brand-soft)' },
+  f2l: { title: 'F2L · Hai tầng đầu', short: 'Ghép cặp góc – cạnh', desc: 'Ghép góc trắng và cạnh tương ứng, đưa vào khe trước-phải. 41 trường hợp khác nhau (bỏ qua xoay U).', color: 'var(--cube-green)' },
+  oll: { title: 'OLL · Định hướng tầng cuối', short: 'Làm vàng mặt trên', desc: '57 trường hợp định hướng mặt vàng; giữ nguyên hai tầng đầu.', color: 'var(--cube-yellow)' },
+  pll: { title: 'PLL · Hoán vị tầng cuối', short: 'Đưa về đúng vị trí', desc: '21 trường hợp hoán vị tầng cuối, hoàn tất khối Rubik.', color: 'var(--cube-blue)' },
 };
 
 const crossAlgs = ["F2", "R2", "B2", "L2", "F R' F'", "R U R' F2", "U F2", "U' R2", "F2 U R2", "L2 U' B2", "R F' D R'", "D' F2 U R2"];
@@ -32,11 +32,11 @@ export function getLibraryData() {
 }
 
 export function stageIcons(key: LibraryStage) {
-  let colors = Array(9).fill('#b7c1c8');
-  if (key === 'cross') for (const i of [1, 3, 4, 5, 7]) colors[i] = '#fff';
-  if (key === 'f2l') colors = colors.map((_, i) => (i < 3 ? '#b7c1c8' : '#32ac85'));
-  if (key === 'oll') colors = colors.map(() => '#f4c845');
-  if (key === 'pll') colors = colors.map((_, i) => (i < 3 ? '#f4c845' : i % 3 === 0 ? '#e65c5c' : i % 3 === 1 ? '#32ac85' : '#518be6'));
+  let colors = Array(9).fill('var(--brand-border)');
+  if (key === 'cross') for (const i of [1, 3, 4, 5, 7]) colors[i] = 'var(--cube-white)';
+  if (key === 'f2l') colors = colors.map((_, i) => (i < 3 ? 'var(--brand-border)' : 'var(--cube-green)'));
+  if (key === 'oll') colors = colors.map(() => 'var(--cube-yellow)');
+  if (key === 'pll') colors = colors.map((_, i) => (i < 3 ? 'var(--cube-yellow)' : i % 3 === 0 ? 'var(--cube-red)' : i % 3 === 1 ? 'var(--cube-green)' : 'var(--cube-blue)'));
   return colors;
 }
 

@@ -15,7 +15,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        'nav rounded-[9px] border-0 bg-transparent px-[15px] py-[10px] font-[650] text-[#667483] data-[state=active]:bg-[#e6f3ef] data-[state=active]:text-[#126e60]',
+        'nav rounded-[12px] border-0 bg-transparent px-4 py-2 font-[650] text-muted-foreground data-[state=active]:bg-accent data-[state=active]:text-primary',
         className,
       )}
       {...props}

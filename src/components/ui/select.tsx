@@ -11,7 +11,7 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<t
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        'flex items-center justify-between gap-2 rounded-[9px] border border-[#dce2e8] bg-white px-3 py-[10px] text-[#17212d] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#139882]',
+        'flex items-center justify-between gap-2 rounded-[12px] border border-border bg-card px-3 py-2 text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
         className,
       )}
       {...props}
@@ -31,7 +31,7 @@ function SelectContent({ className, children, ...props }: React.ComponentProps<t
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
         data-slot="select-content"
-        className={cn('z-50 min-w-[8rem] overflow-hidden rounded-[9px] border border-[#dce2e8] bg-white shadow-md', className)}
+        className={cn('z-50 min-w-[8rem] overflow-hidden rounded-[12px] border border-border bg-popover text-popover-foreground shadow-md', className)}
         position="popper"
         {...props}
       >
@@ -45,7 +45,7 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
-      className={cn('relative flex cursor-pointer items-center rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-[#eaf7f2]', className)}
+      className={cn('relative flex cursor-pointer items-center rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-accent', className)}
       {...props}
     >
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
