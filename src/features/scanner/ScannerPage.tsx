@@ -104,6 +104,11 @@ export function ScannerPage({ active, importedSearch }: Props) {
     if (videoRef.current) videoRef.current.srcObject = null;
   };
 
+  const openSolution = (candidate: ScanCandidate) => {
+    stopScanner();
+    setSolution(candidate);
+  };
+
   useEffect(() => {
     if (!active) stopScanner();
   }, [active]);
@@ -455,7 +460,7 @@ export function ScannerPage({ active, importedSearch }: Props) {
                       setScanError('Đủ 9 ô mỗi màu nhưng không tạo thành khối Rubik hợp lệ, kể cả sau khi thử mọi hướng xoay ảnh. Hãy kiểm tra lại màu hoặc quét lại các mặt.');
                       return;
                     }
-                    if (shouldAutoOpen(found)) setSolution(found[0]);
+                    if (shouldAutoOpen(found)) openSolution(found[0]);
                     else setCandidates(found);
                   } catch (e) {
                     setScanError(e instanceof Error ? e.message : String(e));
@@ -494,7 +499,7 @@ export function ScannerPage({ active, importedSearch }: Props) {
                       </div>
                     ))}
                   </div>
-                  <Button className="primary" variant="primary" data-candidate={i} onClick={() => setSolution(c)}>
+                  <Button className="primary" variant="primary" data-candidate={i} onClick={() => openSolution(c)}>
                     Dùng trạng thái này
                   </Button>
                 </div>
