@@ -36,6 +36,7 @@ export type LearnCase = {
   maxRepeats?: number;
   optionalShortcut?: string;
   setupMoves?: string;
+  demo?: boolean;
   targetCubie?: string[];
   targetSlot?: string;
 };
@@ -69,7 +70,16 @@ function makeCase(
     Partial<
       Pick<
         LearnCase,
-        'holding' | 'steps' | 'iterations' | 'auf' | 'formula' | 'procedure' | 'maxRepeats' | 'optionalShortcut' | 'setupMoves'
+        | 'holding'
+        | 'steps'
+        | 'iterations'
+        | 'auf'
+        | 'formula'
+        | 'procedure'
+        | 'maxRepeats'
+        | 'optionalShortcut'
+        | 'setupMoves'
+        | 'demo'
       >
     >,
 ): LearnCase {
@@ -204,6 +214,16 @@ export const learnCases: LearnCase[] = [
     title: 'Cạnh giữa đã căn mặt trước',
     initial: inverseSetup(RIGHT_INSERT),
     formula: "U U'",
+    demo: true,
+    targetCubie: ['F', 'R'],
+    targetSlot: '0,1,1',
+  }),
+  makeCase({
+    id: '2.1-align',
+    lessonId: '2.1',
+    title: 'Căn cạnh giữa với tâm trước',
+    initial: apply(inverseSetup(RIGHT_INSERT), 'U'),
+    formula: "U'",
     targetCubie: ['F', 'R'],
     targetSlot: '0,1,1',
   }),
@@ -298,6 +318,7 @@ export const learnCases: LearnCase[] = [
     title: 'Chữ thập vàng',
     initial: yellowCrossState,
     formula: "U U'",
+    demo: true,
   }),
   makeCase({
     id: '3.2-oriented',
@@ -305,6 +326,7 @@ export const learnCases: LearnCase[] = [
     title: 'Mặt vàng đã xong',
     initial: solved,
     formula: "U U'",
+    demo: true,
   }),
   makeCase({
     id: '3.2-one',
@@ -366,7 +388,7 @@ export const learnLessons: LearnLesson[] = [
     goal: 'Tầng trắng hoàn chỉnh',
     caseIds: ['1.3-white-right', '1.3-white-front', '1.3-white-up', '1.3-trapped'],
   },
-  { id: '2.1', layerId: '2', title: 'Nhận diện viên cạnh tầng giữa', goal: 'Cạnh giữa căn với tâm trước', caseIds: ['2.1-ready'] },
+  { id: '2.1', layerId: '2', title: 'Nhận diện viên cạnh tầng giữa', goal: 'Cạnh giữa căn với tâm trước', caseIds: ['2.1-ready', '2.1-align'] },
   { id: '2.2', layerId: '2', title: 'Chèn cạnh sang phải', goal: 'Cạnh vào khe F/R', caseIds: ['2.2-right'] },
   { id: '2.3', layerId: '2', title: 'Chèn cạnh sang trái', goal: 'Cạnh vào khe F/L', caseIds: ['2.3-left'] },
   { id: '2.4', layerId: '2', title: 'Lấy cạnh sai ra', goal: 'Cạnh F/R đúng khe, tầng trắng còn nguyên', caseIds: ['2.4-extract'] },

@@ -81,6 +81,20 @@ describe('learn curriculum data', () => {
     expect(solvedRun.repeats).toBeGreaterThan(0);
   });
 
+  it('keeps recognition demos separate and starts every practice case before its goal', () => {
+    const demo = learnCases.find(item => item.id === '2.1-ready')!;
+    const practice = learnCases.find(item => item.id === '2.1-align')!;
+    expect(demo.demo).toBe(true);
+    expect(practice.demo).toBeFalsy();
+    expect(lessonGoals['2.1'](demo.initial)).toBe(true);
+    expect(lessonGoals['2.1'](practice.initial)).toBe(false);
+    expect(lessonGoals['2.1'](executeCase(practice).state)).toBe(true);
+    for (const learnCase of learnCases) {
+      if (learnCase.demo) continue;
+      expect(lessonGoals[learnCase.lessonId](learnCase.initial), learnCase.id).toBe(false);
+    }
+  });
+
   it('requires 2.4 to extract the flipped FR edge and reinsert it, and rejects U2 alone', () => {
     const extractCase = learnCases.find(item => item.id === '2.4-extract')!;
     expect(extractCase.initial[43] + extractCase.initial[23]).toBe('RF');
