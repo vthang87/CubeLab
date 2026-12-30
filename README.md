@@ -61,7 +61,23 @@ npm run build      # tsc -b && vite build → dist/
 npm run preview    # phục vụ bản build
 npm test           # vitest run
 npm run typecheck  # tsc -b
+npm run cf:preview # build + wrangler dev (giả lập Cloudflare local)
+npm run deploy     # build + wrangler deploy lên Cloudflare
 ```
+
+## Deploy lên Cloudflare
+
+App được deploy dưới dạng Cloudflare Worker chỉ phục vụ file tĩnh (Workers Static Assets), cấu hình trong `wrangler.jsonc` (`assets.directory` = `./dist`).
+
+```bash
+npx wrangler login   # đăng nhập Cloudflare (một lần)
+npm run deploy       # build rồi deploy Worker `cubelab`
+```
+
+- Mặc định app chạy ở `https://cubelab.<account>.workers.dev` (HTTPS, nên camera và PWA hoạt động).
+- Tên miền riêng: thêm `"routes": [{ "pattern": "cube.example.com", "custom_domain": true }]` vào `wrangler.jsonc`.
+- `public/_headers` đặt `no-cache` cho `index.html`, `sw.js`, `manifest.webmanifest` để PWA nhận bản mới, và cache dài hạn cho `/assets/*`.
+- Trong CI dùng biến môi trường `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` thay cho `wrangler login`.
 
 ## Kiểm thử
 
