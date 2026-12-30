@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
+import { apply, seq } from '@/core/cube';
 import { getCase } from '@/learn/data';
 import { caseSequence } from '@/learn/engine';
+import { LEARN_PROGRESS_KEY, parseLearnProgress } from '@/learn/progress';
 
 function mockCanvas() {
   HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
@@ -59,11 +61,12 @@ describe('lesson screen', () => {
     await openLesson(user, '1.1');
     expect(screen.getByText('Tầng 1 / Bài 1.1')).toBeTruthy();
     const sections = [...document.querySelectorAll('[data-section]')].map(node => node.getAttribute('data-section'));
-    expect(sections.slice(0, 4)).toEqual(['goal', 'recognition', 'formula', 'simulation']);
+    expect(sections).toEqual(['goal', 'recognition', 'formula', 'simulation', 'practice']);
     expect(screen.getByText('1. Mục tiêu')).toBeTruthy();
     expect(screen.getByText('2. Nhận diện')).toBeTruthy();
     expect(screen.getByText('3. Công thức')).toBeTruthy();
     expect(screen.getByText('4. Mô phỏng 3D')).toBeTruthy();
+    expect(screen.getByText('5. Luyện tập')).toBeTruthy();
     expect(screen.queryByText(/F2L|OLL|PLL/)).toBeNull();
   });
 
@@ -92,4 +95,71 @@ describe('lesson screen', () => {
     expect(screen.getByText(/^Bước 0 \//)).toBeTruthy();
     expect(document.querySelector('[data-demo-state]')?.getAttribute('data-demo-state')).toBe(getCase('1.1-last')!.initial);
   });
+
+  it('marks the lesson complete only after practice reaches the goal', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openLesson(user, '1.1');
+    await user.click(document.querySelector('[data-case-option="1.1-last"]')!);
+    const learnCase = getCase('1.1-last')!;
+    for (const move of seq(caseSequence(learnCase))) {
+      const before = document.querySelector('.practice-board')?.getAttribute('data-practice-state');
+      await user.click(document.querySelector(`[data-move="${move}"]`)!);
+      await vi.waitFor(
+        () => expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).not.toBe(before),
+        { timeout: 4000 },
+      );
+    }
+    await vi.waitFor(() => expect(screen.getByText('Đã đạt mục tiêu bài học.')).toBeTruthy(), { timeout: 4000 });
+    const stored = parseLearnProgress(JSON.parse(localStorage.getItem(LEARN_PROGRESS_KEY)!));
+    expect(stored?.lessons['1.1']?.completed).toBe(true);
+  });
+
+  it('does not complete a lesson by watching the demo', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openLesson(user, '1.1');
+    await user.click(document.querySelector('[data-case-option="1.1-last"]')!);
+    const total = seq(caseSequence(getCase('1.1-last')!)).length;
+    await user.click(screen.getByRole('button', { name: 'Phát' }));
+    await vi.waitFor(() => expect(document.querySelector('[data-checkpoint="goal"]')?.getAttribute('data-reached')).toBe('true'), {
+      timeout: 4000,
+    });
+    expect(screen.getByText(`Bước ${total} / ${total}`)).toBeTruthy();
+    const stored = parseLearnProgress(JSON.parse(localStorage.getItem(LEARN_PROGRESS_KEY) ?? 'null'));
+    expect(stored?.lessons['1.1']?.completed).not.toBe(true);
+  });
+
+  it('restores the exact practice state after undo and reset', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openLesson(user, '1.1');
+    await user.click(document.querySelector('[data-case-option="1.1-last"]')!);
+    const initial = getCase('1.1-last')!.initial;
+    expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).toBe(initial);
+    await user.click(document.querySelector('[data-move="R"]')!);
+    await vi.waitFor(() => expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).toBe(apply(initial, 'R')), {
+      timeout: 4000,
+    });
+    await user.click(screen.getByRole('button', { name: 'Hoàn tác' }));
+    expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).toBe(initial);
+    await user.click(document.querySelector('[data-move="R"]')!);
+    await vi.waitFor(() => expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).toBe(apply(initial, 'R')), {
+      timeout: 4000,
+    });
+    await user.click(screen.getByRole('button', { name: 'Đặt lại ca' }));
+    expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).toBe(initial);
+  });
+
+  it('keeps demo cases view-only without practice completion', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openLesson(user, '2.1');
+    await user.click(document.querySelector('[data-case-option="2.1-ready"]')!);
+    expect(screen.getByText('Ca minh họa chỉ để xem, không tính hoàn thành.')).toBeTruthy();
+    expect(document.querySelector('[data-move]')).toBeNull();
+    const stored = parseLearnProgress(JSON.parse(localStorage.getItem(LEARN_PROGRESS_KEY) ?? 'null'));
+    expect(stored?.lessons['2.1']?.completed).not.toBe(true);
+  });
 });
+

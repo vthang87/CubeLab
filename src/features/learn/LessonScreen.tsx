@@ -12,12 +12,15 @@ import { setPwaSolutionPlaying } from '@/pwaBusy';
 import { caseCheckpoints } from './checkpoints';
 import { describeMove, describePiece, describeSlot, holdingText, repetitionNote } from './copy';
 import { createLessonPlayer } from './lessonPlayer';
+import { PracticeBoard } from './PracticeBoard';
 
 type Props = {
   lessonId: string;
   progress: LearnProgress;
   onBack: () => void;
   onSelectCase: (caseId: string) => void;
+  onPracticeSuccess: () => void;
+  onOpenLesson: (lessonId: string) => void;
 };
 
 function casesFor(lessonId: string) {
@@ -33,7 +36,7 @@ function layerPitch(layerId: string) {
   return layerId === '1' ? -0.48 : 0.48;
 }
 
-export function LessonScreen({ lessonId, progress, onBack, onSelectCase }: Props) {
+export function LessonScreen({ lessonId, progress, onBack, onSelectCase, onPracticeSuccess, onOpenLesson }: Props) {
   const lesson = getLesson(lessonId);
   const cases = casesFor(lessonId);
   const [caseId, setCaseId] = useState(() => defaultCase(lessonId, progress)?.id ?? '');
@@ -277,6 +280,25 @@ export function LessonScreen({ lessonId, progress, onBack, onSelectCase }: Props
           })}
         </ul>
         {learnCase.demo && <p>Ca minh họa chỉ để xem.</p>}
+      </Card>
+
+      <Card className="lesson-section" data-section="practice">
+        <h2>5. Luyện tập</h2>
+        <p>Tự làm trên mô hình. Hoàn thành chỉ được ghi khi mục tiêu đạt trong phần này.</p>
+        <PracticeBoard
+          key={learnCase.id}
+          lessonId={lesson.id}
+          initial={learnCase.initial}
+          demo={learnCase.demo}
+          pitch={pitch}
+          completed={Boolean(progress.lessons[lesson.id]?.completed)}
+          hasNext={lessonIndex < learnLessons.length}
+          onSuccess={onPracticeSuccess}
+          onNext={() => {
+            const next = learnLessons[lessonIndex];
+            if (next) onOpenLesson(next.id);
+          }}
+        />
       </Card>
     </section>
   );

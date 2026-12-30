@@ -12,7 +12,7 @@ import { resolveScanSearch } from '@/features/scanner/scanCodec';
 import type { LibraryCase } from '@/features/player/playback';
 import { LearnHome } from '@/features/learn/LearnHome';
 import { LessonScreen } from '@/features/learn/LessonScreen';
-import { loadLearnProgress, saveLearnProgress, type LearnProgress } from '@/learn/progress';
+import { loadLearnProgress, markLessonPractice, saveLearnProgress, type LearnProgress } from '@/learn/progress';
 
 type Area = 'learn' | 'advanced';
 type AdvancedTab = 'scan' | 'library' | 'practice' | 'notation';
@@ -88,6 +88,7 @@ export default function App() {
         )}
         {area === 'learn' && openLessonId && (
           <LessonScreen
+            key={openLessonId}
             lessonId={openLessonId}
             progress={learnProgress}
             onBack={() => setOpenLessonId(null)}
@@ -98,6 +99,19 @@ export default function App() {
                 saveLearnProgress(next);
                 return next;
               });
+            }}
+            onPracticeSuccess={() => {
+              setLearnProgress(prev => {
+                const next = markLessonPractice(prev, openLessonId, true);
+                saveLearnProgress(next);
+                return next;
+              });
+            }}
+            onOpenLesson={lessonId => {
+              const next = { ...learnProgress, currentLessonId: lessonId };
+              setLearnProgress(next);
+              saveLearnProgress(next);
+              setOpenLessonId(lessonId);
             }}
           />
         )}
