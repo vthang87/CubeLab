@@ -23,7 +23,6 @@ type Props = {
 export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNext, onSuccess, onNext }: Props) {
   const [state, setState] = useState(initial);
   const [history, setHistory] = useState<string[]>([]);
-  const [success, setSuccess] = useState(false);
   const onSuccessRef = useRef(onSuccess);
   onSuccessRef.current = onSuccess;
   const stateRef = useRef(state);
@@ -44,11 +43,26 @@ export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNe
     animRef.current = null;
     setState(initial);
     setHistory([]);
-    setSuccess(false);
   }, [animator, demo, initial, lessonId]);
 
   useEffect(() => {
-    return () => animator.cancel();
+    const cancelPractice = () => {
+      animator.cancel();
+      busyRef.current = false;
+      animRef.current = null;
+      bump(n => n + 1);
+    };
+    const onHide = () => cancelPractice();
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') cancelPractice();
+    };
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onVisibility);
+      animator.cancel();
+    };
   }, [animator]);
 
   const commitTurn = (move: string) => {
@@ -61,7 +75,6 @@ export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNe
       const reached = lessonGoalReached(lessonId, next);
       setHistory(prev => [...prev, start]);
       setState(next);
-      setSuccess(reached);
       busyRef.current = false;
       animRef.current = null;
       if (reached) onSuccessRef.current();
@@ -76,7 +89,6 @@ export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNe
     animRef.current = null;
     setHistory(prev => prev.slice(0, -1));
     setState(previous);
-    setSuccess(lessonGoalReached(lessonId, previous));
   };
 
   const resetCase = () => {
@@ -85,11 +97,10 @@ export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNe
     animRef.current = null;
     setHistory([]);
     setState(initial);
-    setSuccess(false);
   };
 
   const anim = animator.active ? animRef.current : null;
-  const showSuccess = !demo && (success || completed);
+  const showSuccess = !demo && lessonGoalReached(lessonId, state);
 
   return (
     <div className="practice-board" data-practice-state={state}>
@@ -130,6 +141,11 @@ export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNe
               Đặt lại ca
             </Button>
           </div>
+          {completed && (
+            <p className="practice-badge" data-progress-badge>
+              Đã hoàn thành trước đó
+            </p>
+          )}
           {showSuccess && (
             <div className="practice-success" role="status">
               <span aria-hidden="true">✓</span>

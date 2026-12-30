@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { apply, seq } from '@/core/cube';
@@ -52,6 +52,7 @@ describe('lesson screen', () => {
 
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     window.history.replaceState({}, '', '/');
   });
 
@@ -161,5 +162,50 @@ describe('lesson screen', () => {
     const stored = parseLearnProgress(JSON.parse(localStorage.getItem(LEARN_PROGRESS_KEY) ?? 'null'));
     expect(stored?.lessons['2.1']?.completed).not.toBe(true);
   });
+
+  it('hides the success message after reset or switching case, while a progress badge may remain', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openLesson(user, '1.1');
+    await user.click(document.querySelector('[data-case-option="1.1-last"]')!);
+    const learnCase = getCase('1.1-last')!;
+    for (const move of seq(caseSequence(learnCase))) {
+      const before = document.querySelector('.practice-board')?.getAttribute('data-practice-state');
+      await user.click(document.querySelector(`[data-move="${move}"]`)!);
+      await vi.waitFor(
+        () => expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).not.toBe(before),
+        { timeout: 4000 },
+      );
+    }
+    await vi.waitFor(() => expect(screen.getByText('Đã đạt mục tiêu bài học.')).toBeTruthy(), { timeout: 4000 });
+    expect(screen.getByRole('button', { name: 'Bài tiếp theo' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Đặt lại ca' }));
+    expect(screen.queryByText('Đã đạt mục tiêu bài học.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bài tiếp theo' })).toBeNull();
+    expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).toBe(learnCase.initial);
+
+    await user.click(document.querySelector('[data-case-option="1.1-all"]')!);
+    expect(document.getElementById('lesson-screen')?.getAttribute('data-case')).toBe('1.1-all');
+    expect(screen.queryByText('Đã đạt mục tiêu bài học.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bài tiếp theo' })).toBeNull();
+    expect(screen.getByText('Đã hoàn thành trước đó')).toBeTruthy();
+  });
+
+  it('cancels a practice turn on pagehide and keeps the last committed state', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openLesson(user, '1.1');
+    await user.click(document.querySelector('[data-case-option="1.1-last"]')!);
+    const initial = getCase('1.1-last')!.initial;
+    vi.useFakeTimers();
+    fireEvent.click(document.querySelector('[data-move="R"]')!);
+    fireEvent(window, new Event('pagehide'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).toBe(initial);
+  });
 });
+
 
