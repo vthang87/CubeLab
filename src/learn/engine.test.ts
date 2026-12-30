@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { apply, solved } from '@/core/cube';
 import { getCase } from './data';
-import { classify, enumerateF2lStates, hint, solveOcll, solvePll, solveYellowCross, SUNE } from './engine';
-import { classifyOcll, secondLayer, yellowCross, yellowFace } from './predicates';
+import {
+  classify,
+  enumerateF2lStates,
+  enumerateMiddlePlacementStates,
+  enumerateMiddleSlotStates,
+  hint,
+  RIGHT_INSERT,
+  solveOcll,
+  solvePll,
+  solveSecondLayer,
+  solveYellowCross,
+  SUNE,
+} from './engine';
+import { classifyOcll, firstLayer, secondLayer, yellowCross, yellowFace } from './predicates';
 
 describe('learn engine', () => {
   it('classifies yellow-cross fixtures', () => {
@@ -56,6 +68,51 @@ describe('learn engine', () => {
     expect(states.length).toBe(288);
     expect(solvedCount).toBe(288);
     console.log('PLL coverage', states.length);
+  }, 60_000);
+
+  it('extracts a flipped middle edge and finishes the second layer', () => {
+    const flipped = apply(solved, `${RIGHT_INSERT} U2 ${RIGHT_INSERT}`);
+    expect(flipped[43] + flipped[23]).toBe('RF');
+    const result = solveSecondLayer(flipped);
+    expect(result.ok).toBe(true);
+    expect(firstLayer(result.state)).toBe(true);
+    expect(secondLayer(result.state)).toBe(true);
+  });
+
+  it('solves every middle-edge slot placement and orientation with layer 1 intact', () => {
+    const states = enumerateMiddleSlotStates();
+    let solvedCount = 0;
+    let maxRepeats = 0;
+    for (const state of states) {
+      expect(firstLayer(state)).toBe(true);
+      const result = solveSecondLayer(state);
+      expect(result.ok, state).toBe(true);
+      expect(firstLayer(result.state)).toBe(true);
+      expect(secondLayer(result.state)).toBe(true);
+      solvedCount++;
+      maxRepeats = Math.max(maxRepeats, result.repeats);
+    }
+    expect(states.length).toBe(384);
+    expect(solvedCount).toBe(384);
+    console.log('middle slot coverage', states.length, 'maxRepeats', maxRepeats);
+  }, 60_000);
+
+  it('solves every middle-edge placement across U and middle slots', () => {
+    const states = enumerateMiddlePlacementStates();
+    let solvedCount = 0;
+    let maxRepeats = 0;
+    for (const state of states) {
+      expect(firstLayer(state)).toBe(true);
+      const result = solveSecondLayer(state);
+      expect(result.ok, state).toBe(true);
+      expect(firstLayer(result.state)).toBe(true);
+      expect(secondLayer(result.state)).toBe(true);
+      solvedCount++;
+      maxRepeats = Math.max(maxRepeats, result.repeats);
+    }
+    expect(states.length).toBe(26880);
+    expect(solvedCount).toBe(26880);
+    console.log('middle placement coverage', states.length, 'maxRepeats', maxRepeats);
   }, 60_000);
 
   it('builds the yellow cross from dot, L, and line', () => {

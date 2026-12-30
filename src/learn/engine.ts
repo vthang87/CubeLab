@@ -199,69 +199,205 @@ const HOLD_Y = { F: 'R', R: 'B', B: 'L', L: 'F', U: 'U', D: 'D' };
 const HOLD_Y2 = { F: 'B', R: 'L', B: 'F', L: 'R', U: 'U', D: 'D' };
 const HOLD_YP = { F: 'L', L: 'B', B: 'R', R: 'F', U: 'U', D: 'D' };
 
-const SECOND_LAYER_INSERTS = [
-  RIGHT_INSERT,
-  LEFT_INSERT,
-  remapAlg(RIGHT_INSERT, HOLD_Y),
-  remapAlg(LEFT_INSERT, HOLD_Y),
-  remapAlg(RIGHT_INSERT, HOLD_Y2),
-  remapAlg(LEFT_INSERT, HOLD_Y2),
-  remapAlg(RIGHT_INSERT, HOLD_YP),
-  remapAlg(LEFT_INSERT, HOLD_YP),
+const SECOND_LAYER_SLOTS = ['FR', 'FL', 'BR', 'BL'] as const;
+type MiddleSlot = (typeof SECOND_LAYER_SLOTS)[number];
+
+const SECOND_LAYER_INSERTS: { slot: MiddleSlot; alg: string }[] = [
+  { slot: 'FR', alg: RIGHT_INSERT },
+  { slot: 'FL', alg: LEFT_INSERT },
+  { slot: 'BR', alg: remapAlg(RIGHT_INSERT, HOLD_Y) },
+  { slot: 'BL', alg: remapAlg(LEFT_INSERT, HOLD_YP) },
+  { slot: 'FR', alg: remapAlg(LEFT_INSERT, HOLD_Y) },
+  { slot: 'FL', alg: remapAlg(RIGHT_INSERT, HOLD_YP) },
+  { slot: 'BR', alg: remapAlg(LEFT_INSERT, HOLD_Y2) },
+  { slot: 'BL', alg: remapAlg(RIGHT_INSERT, HOLD_Y2) },
 ];
 
-const SECOND_LAYER_EXTRACTS = [
-  inverse(RIGHT_INSERT).join(' '),
-  inverse(LEFT_INSERT).join(' '),
-  remapAlg(inverse(RIGHT_INSERT).join(' '), HOLD_Y),
-  remapAlg(inverse(LEFT_INSERT).join(' '), HOLD_YP),
-];
+function isMiddleEdgeColors(a: string, b: string) {
+  return a !== 'U' && a !== 'D' && b !== 'U' && b !== 'D';
+}
+
+function middleEdgeOnU(state: string) {
+  return (
+    isMiddleEdgeColors(state[5], state[41]) ||
+    isMiddleEdgeColors(state[7], state[25]) ||
+    isMiddleEdgeColors(state[3], state[50]) ||
+    isMiddleEdgeColors(state[1], state[34])
+  );
+}
+
+function middleSlotSolved(state: string, slot: MiddleSlot) {
+  if (slot === 'FR') return state[43] === 'F' && state[23] === 'R';
+  if (slot === 'FL') return state[37] === 'F' && state[32] === 'L';
+  if (slot === 'BR') return state[52] === 'B' && state[21] === 'R';
+  return state[46] === 'B' && state[30] === 'L';
+}
 
 function placedMiddleEdges(state: string) {
-  return [
-    state[43] === 'F' && state[23] === 'R',
-    state[37] === 'F' && state[32] === 'L',
-    state[52] === 'B' && state[21] === 'R',
-    state[46] === 'B' && state[30] === 'L',
-  ].filter(Boolean).length;
+  return SECOND_LAYER_SLOTS.filter(slot => middleSlotSolved(state, slot)).length;
+}
+
+function preservesSolvedSlots(before: string, after: string) {
+  if (!firstLayer(after)) return false;
+  return SECOND_LAYER_SLOTS.every(slot => !middleSlotSolved(before, slot) || middleSlotSolved(after, slot));
 }
 
 export function solveSecondLayer(start: string) {
   let state = start;
   const moves: string[] = [];
+  const seen = new Set<string>([state]);
   let repeats = 0;
-  for (let i = 0; i < 16 && !secondLayer(state); i++) {
-    const before = placedMiddleEdges(state);
-    let inserted = false;
-    for (const auf of AUF) {
-      const held = applyMoves(state, auf);
-      for (const alg of SECOND_LAYER_INSERTS) {
-        const next = apply(held, alg);
-        if (firstLayer(next) && placedMiddleEdges(next) > before) {
-          if (auf) {
-            state = apply(state, auf);
-            moves.push(auf);
+  for (let i = 0; i < 48 && !secondLayer(state); i++) {
+    let acted = false;
+    if (middleEdgeOnU(state)) {
+      for (const auf of AUF) {
+        const held = applyMoves(state, auf);
+        for (const insert of SECOND_LAYER_INSERTS) {
+          const next = apply(held, insert.alg);
+          if (preservesSolvedSlots(state, next) && placedMiddleEdges(next) > placedMiddleEdges(state)) {
+            if (auf) {
+              state = apply(state, auf);
+              moves.push(auf);
+            }
+            state = next;
+            moves.push(insert.alg);
+            repeats++;
+            acted = true;
+            break;
           }
+        }
+        if (acted) break;
+      }
+    } else {
+      for (const insert of SECOND_LAYER_INSERTS) {
+        if (middleSlotSolved(state, insert.slot)) continue;
+        const next = apply(state, insert.alg);
+        if (preservesSolvedSlots(state, next) && middleEdgeOnU(next)) {
           state = next;
-          moves.push(alg);
+          moves.push(insert.alg);
           repeats++;
-          inserted = true;
+          acted = true;
           break;
         }
       }
-      if (inserted) break;
+      if (!acted) {
+        for (const insert of SECOND_LAYER_INSERTS) {
+          if (middleSlotSolved(state, insert.slot)) continue;
+          const extract = inverse(insert.alg).join(' ');
+          const next = apply(state, extract);
+          if (preservesSolvedSlots(state, next) && middleEdgeOnU(next)) {
+            state = next;
+            moves.push(extract);
+            repeats++;
+            acted = true;
+            break;
+          }
+        }
+      }
     }
-    if (inserted) continue;
-    const extract = SECOND_LAYER_EXTRACTS.find(alg => {
-      const next = apply(state, alg);
-      return firstLayer(next) && placedMiddleEdges(next) < before;
-    });
-    if (!extract) return { state, moves, repeats, ok: false };
-    state = apply(state, extract);
-    moves.push(extract);
-    repeats++;
+    if (!acted) return { state, moves, repeats, ok: false };
+    if (seen.has(state)) return { state, moves, repeats, ok: false };
+    seen.add(state);
   }
-  return { state, moves, repeats, ok: secondLayer(state) };
+  return { state, moves, repeats, ok: secondLayer(state) && firstLayer(state) };
+}
+
+const MIDDLE_EDGE_COLORS = [
+  ['F', 'R'],
+  ['F', 'L'],
+  ['B', 'R'],
+  ['B', 'L'],
+] as const;
+const YELLOW_EDGE_COLORS = [
+  ['U', 'F'],
+  ['U', 'R'],
+  ['U', 'B'],
+  ['U', 'L'],
+] as const;
+const MIDDLE_AND_U_SLOTS = [
+  { a: 5, b: 41 },
+  { a: 7, b: 25 },
+  { a: 3, b: 50 },
+  { a: 1, b: 34 },
+  { a: 43, b: 23 },
+  { a: 37, b: 32 },
+  { a: 52, b: 21 },
+  { a: 46, b: 30 },
+] as const;
+
+function setEdgeStickers(state: string, slot: { a: number; b: number }, first: string, second: string) {
+  const chars = state.split('');
+  chars[slot.a] = first;
+  chars[slot.b] = second;
+  return chars.join('');
+}
+
+function permutations<T>(items: readonly T[]): T[][] {
+  if (items.length <= 1) return [items.slice()];
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i++) {
+    const rest = [...items.slice(0, i), ...items.slice(i + 1)];
+    for (const perm of permutations(rest)) out.push([items[i], ...perm]);
+  }
+  return out;
+}
+
+function combinations(n: number, k: number) {
+  const out: number[][] = [];
+  const current: number[] = [];
+  const walk = (start: number) => {
+    if (current.length === k) {
+      out.push([...current]);
+      return;
+    }
+    for (let i = start; i < n; i++) {
+      current.push(i);
+      walk(i + 1);
+      current.pop();
+    }
+  };
+  walk(0);
+  return out;
+}
+
+export function enumerateMiddleSlotStates() {
+  const states: string[] = [];
+  const slots = MIDDLE_AND_U_SLOTS.slice(4);
+  for (const perm of permutations(MIDDLE_EDGE_COLORS)) {
+    for (let mask = 0; mask < 16; mask++) {
+      let state = solved;
+      for (let i = 0; i < 4; i++) {
+        const flip = Boolean(mask & (1 << i));
+        const [first, second] = perm[i];
+        state = setEdgeStickers(state, slots[i], flip ? second : first, flip ? first : second);
+      }
+      states.push(state);
+    }
+  }
+  return states;
+}
+
+export function enumerateMiddlePlacementStates() {
+  const states: string[] = [];
+  for (const chosen of combinations(8, 4)) {
+    const remain = [0, 1, 2, 3, 4, 5, 6, 7].filter(index => !chosen.includes(index));
+    for (const perm of permutations([0, 1, 2, 3])) {
+      for (let mask = 0; mask < 16; mask++) {
+        let state = solved;
+        for (let i = 0; i < 4; i++) {
+          const flip = Boolean(mask & (1 << i));
+          const [first, second] = MIDDLE_EDGE_COLORS[perm[i]];
+          state = setEdgeStickers(state, MIDDLE_AND_U_SLOTS[chosen[i]], flip ? second : first, flip ? first : second);
+        }
+        for (let i = 0; i < 4; i++) {
+          const [first, second] = YELLOW_EDGE_COLORS[i];
+          state = setEdgeStickers(state, MIDDLE_AND_U_SLOTS[remain[i]], first, second);
+        }
+        states.push(state);
+      }
+    }
+  }
+  return states;
 }
 
 export function solveOcll(start: string) {
