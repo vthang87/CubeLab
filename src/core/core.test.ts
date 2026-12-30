@@ -4,10 +4,15 @@ import { cubieGeometry, rotateAngle, turnTransform } from './animation';
 import { createTurnAnimator } from './animator';
 import { solveCFOP } from './solver';
 import { installFakeClock } from '@/test/clock';
+import legacyMovesJson from './__fixtures__/legacy-moves.json';
+
+const legacyMoves = legacyMovesJson as Record<string, number[]>;
 
 describe('legacy animation.test.js parity', () => {
   it('matches all 18 turn geometries (972 sticker mappings)', () => {
-    for (const m in moves) {
+    expect(Object.keys(legacyMoves).sort()).toEqual(Object.keys(moves).sort());
+    for (const m of Object.keys(legacyMoves)) {
+      expect(moves[m], m + ' permutation').toEqual(legacyMoves[m]);
       const t = turnTransform(m, 1)!;
       for (let i = 0; i < stickers.length; i++) {
         const { p, n } = stickers[i];
@@ -16,7 +21,7 @@ describe('legacy animation.test.js parity', () => {
           const r = (v: number[]) => rotateAngle(v, t.axis, t.angle).map(Math.round);
           dest = idx.get(id(r(p), r(n)))!;
         }
-        expect(dest, m + ' sticker ' + i).toBe(moves[m][i]);
+        expect(dest, m + ' sticker ' + i).toBe(legacyMoves[m][i]);
       }
     }
     expect(cubieGeometry.filter(f => f.colorIndex !== undefined).length).toBe(54);
@@ -73,13 +78,14 @@ describe('added core acceptance tests', () => {
   });
 
   it('animation.ts turn direction matches cube.ts permutation for all 18 moves', () => {
-    for (const m of Object.keys(moves)) {
+    for (const m of Object.keys(legacyMoves)) {
       const t = turnTransform(m, 1)!;
       const mapped = stickers.map(({ p, n }, i) => {
         if (p[t.axis] !== t.sign) return i;
         const r = (v: number[]) => rotateAngle(v, t.axis, t.angle).map(Math.round);
         return idx.get(id(r(p), r(n)))!;
       });
+      expect(mapped).toEqual(legacyMoves[m]);
       expect(mapped).toEqual(moves[m]);
       const turned = apply(solved, [m]);
       const visual = stickers.map((_, i) => solved[mapped.indexOf(i)]);

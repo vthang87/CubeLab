@@ -30,7 +30,7 @@ describe('scan import parser', () => {
   });
 
   it('reports ambiguity instead of auto-picking when several candidates remain', () => {
-    const scrambled = apply(solved, "R U F2 L' B");
+    const scrambled = apply(solved, 'R');
     const scanColors = colorsFromState(scrambled);
     scanColors.F = rotateGrid(scanColors.F) as Face[];
     const scan = encodeScan(scanColors);
@@ -38,12 +38,12 @@ describe('scan import parser', () => {
     const resolved = resolveImportedScan('?scan=' + scan);
     expect(resolved.ok).toBe(true);
     if (!resolved.ok) return;
-    expect(resolved.candidates.length).toBeGreaterThan(0);
+    expect(resolved.candidates.length).toBeGreaterThan(1);
     expect(resolved.ambiguous).toBe(true);
     expect(resolved.autoOpen).toBe(false);
     expect(shouldAutoOpen(resolved.candidates)).toBe(false);
     const found = findScanSolutions(scanColors);
-    expect(found.length).toBeGreaterThan(0);
+    expect(found.length).toBeGreaterThan(1);
     expect(shouldAutoOpen(found)).toBe(false);
   });
 
