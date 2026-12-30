@@ -48,7 +48,8 @@ describe('scan copy and paste', () => {
   it('disables copy buttons until all 6 faces are complete', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('tab', { name: 'Quét Rubik' }));
+    await user.click(screen.getByRole('tab', { name: 'Nâng cao' }));
+    await user.click(screen.getByRole('tab', { name: 'Giải tự động' }));
     expect((screen.getByRole('button', { name: 'Sao chép mã' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'Sao chép liên kết' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('Cần quét đủ 6 mặt')).toBeTruthy();
@@ -75,7 +76,8 @@ describe('scan copy and paste', () => {
     if (!encoded.ok) return;
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('tab', { name: 'Quét Rubik' }));
+    await user.click(screen.getByRole('tab', { name: 'Nâng cao' }));
+    await user.click(screen.getByRole('tab', { name: 'Giải tự động' }));
     await user.type(screen.getByLabelText('Dán mã hoặc liên kết quét'), encoded.code);
     await user.click(screen.getByRole('button', { name: 'Nạp mã' }));
     await waitFor(() => expect(screen.getByText('6 / 6 mặt đã lưu')).toBeTruthy());

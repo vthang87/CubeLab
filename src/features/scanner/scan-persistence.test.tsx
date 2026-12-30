@@ -68,7 +68,8 @@ describe('scan persistence UI', () => {
       configurable: true,
     });
     render(<App />);
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Quét Rubik' }));
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Nâng cao' }));
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Giải tự động' }));
     expect(screen.getByText('1 / 6 mặt đã lưu')).toBeTruthy();
     expect(document.getElementById('scanFaceTitle')?.textContent).toBe('Mặt đỏ');
     expect(screen.getByText('Đã khôi phục dữ liệu quét đã lưu trên thiết bị.')).toBeTruthy();
@@ -80,7 +81,8 @@ describe('scan persistence UI', () => {
       configurable: true,
     });
     render(<App />);
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Quét Rubik' }));
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Nâng cao' }));
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Giải tự động' }));
     expect(screen.getByText('0 / 6 mặt đã lưu')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Giải khối Rubik của bạn' })).toBeTruthy();
   });
@@ -120,7 +122,8 @@ describe('scan persistence UI', () => {
     Object.defineProperty(window, 'localStorage', { value: storage, configurable: true });
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('tab', { name: 'Quét Rubik' }));
+    await user.click(screen.getByRole('tab', { name: 'Nâng cao' }));
+    await user.click(screen.getByRole('tab', { name: 'Giải tự động' }));
     await user.click(screen.getByRole('button', { name: 'Xoá dữ liệu quét' }));
     expect(screen.getByText('0 / 6 mặt đã lưu')).toBeTruthy();
     await waitFor(() => expect(storage.getItem(SCAN_STORAGE_KEY)).toBeNull(), { timeout: 1000 });

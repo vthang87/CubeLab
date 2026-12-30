@@ -36,6 +36,7 @@ describe('practice stage select', () => {
   it('picks a case from the stage chosen in the practiceStage select', async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByRole('tab', { name: 'Nâng cao' }));
     await user.click(screen.getByRole('tab', { name: 'Luyện tập' }));
 
     await user.click(document.getElementById('practiceStage')!);
