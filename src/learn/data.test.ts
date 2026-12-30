@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CORNER_SHORTCUT, learnCases, learnLessons, SEXY, SUNE } from './data';
 import { executeCase, solveSecondLayer, verifyCase } from './engine';
-import { firstLayer, frEdgePlaced, isValidCube, secondLayer, targetEdgeExtracted } from './predicates';
-import { apply } from '@/core/cube';
+import { firstLayer, flowerCaseReached, frEdgePlaced, isValidCube, secondLayer, targetEdgeExtracted, whiteCross, whiteDaisy, whiteEdgeUp, whitePetalIds } from './predicates';
+import { apply, solved } from '@/core/cube';
+import { locateCubie } from './cubies';
 import { lessonGoals } from './engine';
 
 describe('learn curriculum data', () => {
@@ -105,5 +106,64 @@ describe('learn curriculum data', () => {
     expect(executed.states.some(state => targetEdgeExtracted(state, ['F', 'R']))).toBe(true);
     expect(frEdgePlaced(executed.state)).toBe(true);
     expect(firstLayer(executed.state)).toBe(true);
+  });
+
+  it('starts every 1.1 flower case from a scrambled white layer and places one petal', () => {
+    const flower = learnCases.filter(item => item.lessonId === '1.1');
+    expect(flower.map(item => item.id)).toEqual(['1.1-down', '1.1-middle', '1.1-flip', '1.1-side', '1.1-last']);
+    for (const learnCase of flower) {
+      expect(learnCase.initial).not.toBe(solved);
+      expect(learnCase.initial.slice(9, 18)).not.toBe('DDDDDDDDD');
+      expect(whiteDaisy(learnCase.initial)).toBe(false);
+      expect(learnCase.recognition).toBeTruthy();
+      const target = learnCase.targetCubie ?? ['D', 'F'];
+      expect(flowerCaseReached(learnCase.initial, target, learnCase.initial)).toBe(false);
+      const executed = executeCase(learnCase);
+      expect(flowerCaseReached(executed.state, target, learnCase.initial), learnCase.id).toBe(true);
+      expect(whitePetalIds(learnCase.initial).every(id => whitePetalIds(executed.state).includes(id))).toBe(true);
+    }
+
+    const down = learnCases.find(item => item.id === '1.1-down')!;
+    const downCubie = locateCubie(down.initial, down.targetCubie!)!;
+    expect(downCubie.slot.position[1]).toBe(-1);
+    expect(down.initial[downCubie.slot.indices.find(index => index >= 9 && index < 18)!]).toBe('D');
+    expect(whitePetalIds(down.initial).length).toBeGreaterThan(0);
+    expect(flowerCaseReached(apply(down.initial, 'R2'), down.targetCubie!, down.initial)).toBe(false);
+
+    const middle = learnCases.find(item => item.id === '1.1-middle')!;
+    const middleCubie = locateCubie(middle.initial, middle.targetCubie!)!;
+    expect(middleCubie.slot.position[1]).toBe(0);
+    expect(whitePetalIds(middle.initial).length).toBeGreaterThan(0);
+    expect(flowerCaseReached(apply(middle.initial, 'R'), middle.targetCubie!, middle.initial)).toBe(false);
+
+    const flip = learnCases.find(item => item.id === '1.1-flip')!;
+    const flipCubie = locateCubie(flip.initial, flip.targetCubie!)!;
+    expect(flipCubie.slot.position[1]).toBe(1);
+    expect(whiteEdgeUp(flip.initial, flip.targetCubie!)).toBe(false);
+
+    const side = learnCases.find(item => item.id === '1.1-side')!;
+    const sideCubie = locateCubie(side.initial, side.targetCubie!)!;
+    expect(sideCubie.slot.position[1]).toBe(-1);
+    expect(sideCubie.slot.indices.every(index => side.initial[index] !== 'D' || index >= 18)).toBe(true);
+    expect(whitePetalIds(side.initial).length).toBeGreaterThan(0);
+
+    const last = learnCases.find(item => item.id === '1.1-last')!;
+    expect(whitePetalIds(last.initial)).toHaveLength(3);
+    expect(whiteEdgeUp(last.initial, last.targetCubie!)).toBe(false);
+    expect(flowerCaseReached(apply(last.initial, 'L2'), last.targetCubie!, last.initial)).toBe(false);
+    expect(whiteDaisy(executeCase(last).state)).toBe(true);
+  });
+
+  it('keeps 1.2 on a flower start and 1.3 on an intact white cross', () => {
+    for (const learnCase of learnCases.filter(item => item.lessonId === '1.2')) {
+      expect(learnCase.initial).not.toBe(solved);
+      expect(whiteDaisy(learnCase.initial)).toBe(true);
+      expect(whiteCross(learnCase.initial)).toBe(false);
+    }
+    for (const learnCase of learnCases.filter(item => item.lessonId === '1.3')) {
+      expect(learnCase.initial).not.toBe(solved);
+      expect(whiteCross(learnCase.initial)).toBe(true);
+      expect(firstLayer(learnCase.initial)).toBe(false);
+    }
   });
 });

@@ -39,6 +39,7 @@ export type LearnCase = {
   demo?: boolean;
   targetCubie?: string[];
   targetSlot?: string;
+  recognition?: string;
 };
 
 export type LearnLesson = {
@@ -80,6 +81,7 @@ function makeCase(
         | 'optionalShortcut'
         | 'setupMoves'
         | 'demo'
+        | 'recognition'
       >
     >,
 ): LearnCase {
@@ -123,22 +125,62 @@ const fourMiddleUnsolved = fromSolved(`${extractFR} U ${extractFL} U ${extractBR
 
 export const learnCases: LearnCase[] = [
   makeCase({
-    id: '1.1-all',
+    id: '1.1-down',
     lessonId: '1.1',
-    title: 'Dựng đủ bốn cánh hoa',
-    initial: solved,
-    formula: 'F2 R2 B2 L2',
+    title: 'Cạnh trắng tầng dưới, mặt trắng hướng xuống',
+    initial: fromSolved("B R2 D L' F"),
+    formula: 'U R2',
+    steps: [{ auf: 'U', formula: 'R2' }],
     targetCubie: ['D', 'F'],
-    targetSlot: '0,1,1',
+    targetSlot: '1,1,0',
+    recognition:
+      'Cạnh trắng–xanh lá đang ở tầng dưới, mặt trắng hướng xuống. Đã có một cánh hoa trên mặt vàng. Xoay U để đưa cánh hoa cũ ra khỏi chỗ trống, rồi xoay mặt bên 180° để đưa cạnh trắng lên.',
+  }),
+  makeCase({
+    id: '1.1-middle',
+    lessonId: '1.1',
+    title: 'Cạnh trắng ở tầng giữa',
+    initial: fromSolved("B R2 B2 D' L2 U2 L F2"),
+    formula: 'U R',
+    steps: [{ auf: 'U', formula: 'R' }],
+    targetCubie: ['D', 'R'],
+    targetSlot: '1,1,0',
+    recognition:
+      'Cạnh trắng–đỏ đang ở tầng giữa, mặt trắng quay sang mặt trước. Cánh hoa trắng–xanh lá đã nằm trên mặt vàng, đúng chỗ cạnh này cần lên. Xoay U để đưa cánh hoa cũ sang chỗ khác, rồi xoay R một lần để mặt trắng hướng lên.',
+  }),
+  makeCase({
+    id: '1.1-flip',
+    lessonId: '1.1',
+    title: 'Cạnh trắng trên mặt vàng nhưng bị lật',
+    initial: fromSolved("R B L' F' R U"),
+    formula: "F U' R",
+    targetCubie: ['D', 'F'],
+    targetSlot: '1,1,0',
+    recognition:
+      'Cạnh trắng–xanh lá đã ở tầng trên nhưng mặt trắng quay sang bên. Dùng F U\' R để lật cạnh, giữ mặt trắng hướng lên quanh tâm vàng.',
+  }),
+  makeCase({
+    id: '1.1-side',
+    lessonId: '1.1',
+    title: 'Cạnh trắng tầng dưới, mặt trắng quay ngang',
+    initial: fromSolved("B2 D R F L'"),
+    formula: "F' R",
+    targetCubie: ['D', 'F'],
+    targetSlot: '1,1,0',
+    recognition:
+      'Cạnh trắng–xanh lá ở tầng dưới nhưng mặt trắng quay ngang. Xoay F\' để đưa cạnh lên, rồi xoay R để mặt trắng hướng lên. Cánh hoa đã có phải còn nguyên.',
   }),
   makeCase({
     id: '1.1-last',
     lessonId: '1.1',
     title: 'Cánh hoa cuối',
-    initial: fromSolved('F2 R2 B2'),
-    formula: 'L2',
+    initial: fromSolved("F2 R2 B2 L D L' U"),
+    formula: "U' L2",
+    steps: [{ auf: "U'", formula: 'L2' }],
     targetCubie: ['D', 'L'],
     targetSlot: '-1,1,0',
+    recognition:
+      'Ba cánh hoa đã nằm quanh tâm vàng. Cạnh trắng–cam còn ở tầng dưới. Xoay U\' để trống chỗ, rồi L2 đưa cánh hoa cuối lên mà không làm mất ba cánh cũ.',
   }),
   makeCase({
     id: '1.2-matched',
@@ -379,7 +421,13 @@ export const learnCases: LearnCase[] = [
 ];
 
 export const learnLessons: LearnLesson[] = [
-  { id: '1.1', layerId: '1', title: 'Tạo bông hoa trắng', goal: 'Bốn cạnh trắng quanh tâm vàng', caseIds: ['1.1-all', '1.1-last'] },
+  {
+    id: '1.1',
+    layerId: '1',
+    title: 'Tạo bông hoa trắng',
+    goal: 'Bốn cạnh trắng quanh tâm vàng',
+    caseIds: ['1.1-down', '1.1-middle', '1.1-flip', '1.1-side', '1.1-last'],
+  },
   { id: '1.2', layerId: '1', title: 'Tạo chữ thập trắng', goal: 'Cạnh trắng khớp tâm bên', caseIds: ['1.2-matched', '1.2-align'] },
   {
     id: '1.3',

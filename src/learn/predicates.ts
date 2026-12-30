@@ -46,6 +46,31 @@ export function whiteDaisy(state: string) {
   return state[U_EDGE.UL] === 'D' && state[U_EDGE.UB] === 'D' && state[U_EDGE.UF] === 'D' && state[U_EDGE.UR] === 'D';
 }
 
+const WHITE_EDGES = [
+  ['D', 'F'],
+  ['D', 'R'],
+  ['D', 'B'],
+  ['D', 'L'],
+] as const;
+
+export function whiteEdgeUp(state: string, colors: readonly string[]) {
+  const cubie = locateCubie(state, colors);
+  if (!cubie || cubie.slot.kind !== 'edge' || cubie.slot.position[1] !== 1) return false;
+  const upIndex = cubie.slot.indices.find(index => index < 9);
+  return upIndex !== undefined && state[upIndex] === 'D';
+}
+
+export function whitePetalIds(state: string) {
+  return WHITE_EDGES.filter(colors => whiteEdgeUp(state, colors)).map(colors => colors.join(''));
+}
+
+export function flowerCaseReached(state: string, target: readonly string[], initial: string) {
+  if (!whiteEdgeUp(state, target)) return false;
+  const kept = whitePetalIds(initial);
+  const now = new Set(whitePetalIds(state));
+  return kept.every(id => now.has(id));
+}
+
 export function whiteCross(state: string) {
   return Object.values(D_EDGE).every(edge => state[edge.d] === 'D' && state[edge.side] === edge.color);
 }

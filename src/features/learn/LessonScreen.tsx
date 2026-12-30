@@ -152,6 +152,7 @@ export function LessonScreen({ lessonId, progress, onBack, onSelectCase, onPract
         <p>Khe đích: {describeSlot(learnCase.targetSlot)}</p>
         {located && <p>Viên đang ở vị trí {located.slot.id}.</p>}
         <p>Tình huống: {learnCase.title}</p>
+        {learnCase.recognition && <p data-recognition>{learnCase.recognition}</p>}
         <div className="lesson-cases" role="list">
           {cases.map(item => (
             <Button
@@ -289,6 +290,7 @@ export function LessonScreen({ lessonId, progress, onBack, onSelectCase, onPract
           key={learnCase.id}
           lessonId={lesson.id}
           initial={learnCase.initial}
+          targetCubie={learnCase.targetCubie}
           demo={learnCase.demo}
           pitch={pitch}
           completed={Boolean(progress.lessons[lesson.id]?.completed)}

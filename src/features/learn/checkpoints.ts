@@ -1,6 +1,6 @@
 import { getLesson, type LearnCase } from '@/learn/data';
 import { lessonGoals } from '@/learn/engine';
-import { earlierLayerPredicates, frEdgePlaced, targetEdgeExtracted } from '@/learn/predicates';
+import { earlierLayerPredicates, flowerCaseReached, frEdgePlaced, targetEdgeExtracted } from '@/learn/predicates';
 
 export type LessonCheckpoint = {
   id: string;
@@ -15,6 +15,16 @@ export function lessonGoalReached(lessonId: string, state: string) {
 }
 
 export function caseCheckpoints(learnCase: LearnCase): LessonCheckpoint[] {
+  if (learnCase.lessonId === '1.1') {
+    const target = learnCase.targetCubie ?? ['D', 'F'];
+    return [
+      {
+        id: 'goal',
+        label: 'Cạnh trắng đích đã hướng lên, cánh hoa cũ còn nguyên',
+        reached: state => flowerCaseReached(state, target, learnCase.initial),
+      },
+    ];
+  }
   if (learnCase.lessonId === '2.4') {
     const colors = learnCase.targetCubie ?? ['F', 'R'];
     return [

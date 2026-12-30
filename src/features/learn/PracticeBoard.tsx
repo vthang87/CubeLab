@@ -3,6 +3,7 @@ import { apply } from '@/core/cube';
 import { CubeCanvas } from '@/components/CubeCanvas';
 import { Button } from '@/components/ui/button';
 import { useTurnAnimator } from '@/hooks/useTurnAnimator';
+import { flowerCaseReached } from '@/learn/predicates';
 import { lessonGoalReached } from './checkpoints';
 import { prefersReducedMotion } from './copy';
 
@@ -12,6 +13,7 @@ const HALF_TURNS = ['R2', 'U2', 'F2', 'L2', 'D2', 'B2'] as const;
 type Props = {
   lessonId: string;
   initial: string;
+  targetCubie?: string[];
   demo?: boolean;
   pitch: number;
   completed: boolean;
@@ -20,7 +22,7 @@ type Props = {
   onNext: () => void;
 };
 
-export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNext, onSuccess, onNext }: Props) {
+export function PracticeBoard({ lessonId, initial, targetCubie, demo, pitch, completed, hasNext, onSuccess, onNext }: Props) {
   const [state, setState] = useState(initial);
   const [history, setHistory] = useState<string[]>([]);
   const onSuccessRef = useRef(onSuccess);
@@ -65,6 +67,10 @@ export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNe
     };
   }, [animator]);
 
+  const caseReached = (next: string) =>
+    lessonId === '1.1' && targetCubie ? flowerCaseReached(next, targetCubie, initial) : lessonGoalReached(lessonId, next);
+  const lessonReached = lessonGoalReached(lessonId, state);
+
   const commitTurn = (move: string) => {
     if (demo || busyRef.current || animator.active) return;
     const start = stateRef.current;
@@ -100,7 +106,8 @@ export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNe
   };
 
   const anim = animator.active ? animRef.current : null;
-  const showSuccess = !demo && lessonGoalReached(lessonId, state);
+  const showCaseSuccess = !demo && caseReached(state);
+  const showLessonSuccess = !demo && lessonReached;
 
   return (
     <div className="practice-board" data-practice-state={state}>
@@ -146,7 +153,7 @@ export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNe
               Đã hoàn thành trước đó
             </p>
           )}
-          {showSuccess && (
+          {showLessonSuccess && (
             <div className="practice-success" role="status">
               <span aria-hidden="true">✓</span>
               <span>Đã đạt mục tiêu bài học.</span>
@@ -155,6 +162,12 @@ export function PracticeBoard({ lessonId, initial, demo, pitch, completed, hasNe
                   Bài tiếp theo
                 </Button>
               )}
+            </div>
+          )}
+          {showCaseSuccess && !showLessonSuccess && (
+            <div className="practice-success" role="status">
+              <span aria-hidden="true">✓</span>
+              <span>Đã đưa cạnh trắng lên, cánh hoa cũ còn nguyên.</span>
             </div>
           )}
         </>

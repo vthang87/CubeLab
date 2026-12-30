@@ -97,6 +97,28 @@ describe('lesson screen', () => {
     expect(document.querySelector('[data-demo-state]')?.getAttribute('data-demo-state')).toBe(getCase('1.1-last')!.initial);
   });
 
+  it('shows case success for one flower petal without completing lesson 1.1', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openLesson(user, '1.1');
+    expect(document.getElementById('lesson-screen')?.getAttribute('data-case')).toBe('1.1-down');
+    expect(screen.getByText(/Cạnh trắng–xanh lá đang ở tầng dưới/)).toBeTruthy();
+    const learnCase = getCase('1.1-down')!;
+    for (const move of seq(caseSequence(learnCase))) {
+      const before = document.querySelector('.practice-board')?.getAttribute('data-practice-state');
+      await user.click(document.querySelector(`[data-move="${move}"]`)!);
+      await vi.waitFor(
+        () => expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).not.toBe(before),
+        { timeout: 4000 },
+      );
+    }
+    await vi.waitFor(() => expect(screen.getByText('Đã đưa cạnh trắng lên, cánh hoa cũ còn nguyên.')).toBeTruthy(), { timeout: 4000 });
+    expect(screen.queryByText('Đã đạt mục tiêu bài học.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bài tiếp theo' })).toBeNull();
+    const stored = parseLearnProgress(JSON.parse(localStorage.getItem(LEARN_PROGRESS_KEY) ?? 'null'));
+    expect(stored?.lessons['1.1']?.completed).not.toBe(true);
+  });
+
   it('marks the lesson complete only after practice reaches the goal', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -185,8 +207,8 @@ describe('lesson screen', () => {
     expect(screen.queryByRole('button', { name: 'Bài tiếp theo' })).toBeNull();
     expect(document.querySelector('.practice-board')?.getAttribute('data-practice-state')).toBe(learnCase.initial);
 
-    await user.click(document.querySelector('[data-case-option="1.1-all"]')!);
-    expect(document.getElementById('lesson-screen')?.getAttribute('data-case')).toBe('1.1-all');
+    await user.click(document.querySelector('[data-case-option="1.1-down"]')!);
+    expect(document.getElementById('lesson-screen')?.getAttribute('data-case')).toBe('1.1-down');
     expect(screen.queryByText('Đã đạt mục tiêu bài học.')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Bài tiếp theo' })).toBeNull();
     expect(screen.getByText('Đã hoàn thành trước đó')).toBeTruthy();

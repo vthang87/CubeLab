@@ -16,6 +16,7 @@ import {
   classifyYellowCross,
   earlierLayerPredicates,
   firstLayer,
+  flowerCaseReached,
   flEdgePlaced,
   frEdgePlaced,
   middleEdgeReady,
@@ -123,7 +124,11 @@ export function verifyCase(learnCase: LearnCase) {
   const goal = lessonGoals[learnCase.lessonId];
   if (!goal) return { ok: false, reason: 'missing-goal', final: learnCase.initial };
   const { state, moves, states } = executeCase(learnCase);
-  if (!goal(state)) return { ok: false, reason: 'goal', final: state };
+  if (learnCase.lessonId === '1.1') {
+    const target = learnCase.targetCubie ?? ['D', 'F'];
+    if (flowerCaseReached(learnCase.initial, target, learnCase.initial)) return { ok: false, reason: 'goal-at-start', final: learnCase.initial };
+    if (!flowerCaseReached(state, target, learnCase.initial)) return { ok: false, reason: 'goal', final: state };
+  } else if (!goal(state)) return { ok: false, reason: 'goal', final: state };
   for (const predicate of earlierLayerPredicates(learnCase.lessonId)) {
     if (!predicate(state)) return { ok: false, reason: 'earlier-layer', final: state };
   }
