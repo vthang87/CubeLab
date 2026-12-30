@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { createSolutionPlayer } from './playback';
 import { correctionSummary, describeTurn, displaySolutionState, type ScanCandidate } from '@/features/scanner/scanLogic';
 import { useTurnAnimator } from '@/hooks/useTurnAnimator';
+import { setPwaSolutionPlaying } from '@/pwaBusy';
 
 type Props = {
   candidate: ScanCandidate;
@@ -63,6 +64,10 @@ export function SolutionView({ candidate, active, onBack }: Props) {
   }, [player]);
 
   const snap = player.snapshot();
+  useEffect(() => {
+    setPwaSolutionPlaying(!!snap.solutionPlaying);
+    return () => setPwaSolutionPlaying(false);
+  }, [snap.solutionPlaying]);
   const a = snap.solutionMoves;
   const cur = a[snap.solutionStep];
   const shown = snap.activeSolutionMove || cur;

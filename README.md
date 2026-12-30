@@ -22,7 +22,7 @@ npm run build
 npm run preview
 ```
 
-`npm run build` ghi artifact vào `dist/`. Có thể host `dist/` trên Nginx, Caddy, Cloudflare Pages hoặc bất kỳ static web host nào. Không cần database hoặc backend.
+`npm run build` ghi artifact vào `dist/` (kèm `manifest.webmanifest` và `sw.js`). Có thể host `dist/` trên Nginx, Caddy, Cloudflare Pages hoặc bất kỳ static web host nào. Không cần database hoặc backend. Service worker chỉ hoạt động trên bản build, không chạy trong `npm run dev`.
 
 ## Chức năng
 
@@ -34,6 +34,7 @@ npm run preview
 - Mô hình 3D với animation xoay tầng, kéo góc nhìn, tự chạy, tạm dừng, tiến/lùi, đặt lại và chỉnh tốc độ.
 - Lưu tiến độ học trên localStorage.
 - Lưu trạng thái quét dở trên localStorage (`cubelab-scan-v1`); liên kết `?scan=` được ưu tiên hơn dữ liệu đã lưu.
+- Cài đặt như ứng dụng PWA và dùng offline sau lần tải đầu. Khi có bản mới, ứng dụng hỏi trước khi tải lại.
 
 ## Cấu trúc
 

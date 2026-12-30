@@ -22,6 +22,7 @@ Maintain a browser-only Rubik 3x3 CFOP application. Preserve the Vietnamese UI, 
 - Camera `getUserMedia` must start only through user action and stop when the scan is finished, on unmount, or when the page is left/hidden.
 - Keep the Canvas 2D renderer. Do not replace it with Three.js/WebGL.
 - Keep all UI text in Vietnamese.
+- The production build is an installable PWA (`vite-plugin-pwa`, `registerType: 'prompt'`). Precache built html/js/css/svg/png/webmanifest only; do not add runtime caching of external URLs. The service worker must stay disabled in `npm run dev`. When a new worker is waiting, show “Có phiên bản mới” and reload only after the user presses “Tải lại”; do not reload while the camera is on or a solution is playing.
 
 ## Known limits / next improvements
 - Check live camera under real-world lighting, colors and iOS Safari.

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useCamera } from '@/hooks/useCamera';
+import { setPwaCameraOn } from '@/pwaBusy';
 import { SolutionView } from '@/features/player/SolutionView';
 import {
   AUTO_COOLDOWN_MS,
@@ -196,6 +197,11 @@ export function ScannerPage({ active, importedSearch }: Props) {
   useEffect(() => {
     if (!active) stopScanner();
   }, [active]);
+
+  useEffect(() => {
+    setPwaCameraOn(!!camera.stream);
+    return () => setPwaCameraOn(false);
+  }, [camera.stream]);
 
   useEffect(() => {
     if (!camera.stream || !videoRef.current) return;

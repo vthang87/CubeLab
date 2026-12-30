@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { createLibraryPlayer, type LibraryCase } from './playback';
 import { meta, type LibraryStage } from '@/features/library/libraryData';
 import { useTurnAnimator } from '@/hooks/useTurnAnimator';
+import { setPwaSolutionPlaying } from '@/pwaBusy';
 
 type Props = {
   current: LibraryCase;
@@ -56,6 +57,10 @@ export function LibraryViewer({ current, learned, hideTokens, caseDescOverride, 
   }, [player]);
 
   const snap = player.snapshot();
+  useEffect(() => {
+    setPwaSolutionPlaying(!!snap.playing);
+    return () => setPwaSolutionPlaying(false);
+  }, [snap.playing]);
   const alg = seq(snap.current.alg || current.alg);
   const committed = snap.current.state ? player.committedState() : current.state;
   const anim = snap.animatorActive ? animRef.current : null;

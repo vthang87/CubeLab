@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CubeLab">
+  <rect width="512" height="512" rx="96" fill="#126e60"/>
+  <g transform="translate(86 78)">
+    <polygon points="170,18 322,98 170,178 18,98" fill="#fbd849"/>
+    <polygon points="18,98 170,178 170,338 18,258" fill="#22b887"/>
+    <polygon points="170,178 322,98 322,258 170,338" fill="#ed4c53"/>
+    <g fill="none" stroke="#0c3f38" stroke-width="8" stroke-linejoin="round">
+      <polygon points="170,18 322,98 170,178 18,98"/>
+      <polygon points="18,98 170,178 170,338 18,258"/>
+      <polygon points="170,178 322,98 322,258 170,338"/>
+      <path d="M69 71.5 221 151.5M120 44.5 272 124.5"/>
+      <path d="M69 124.5 69 284.5M120 151.5 120 311.5"/>
+      <path d="M221 151.5 221 311.5M272 124.5 272 284.5"/>
+      <path d="M18 151.5 170 231.5M18 205 170 285"/>
+      <path d="M170 231.5 322 151.5M170 285 322 205"/>
+    </g>
+  </g>
+</svg>
