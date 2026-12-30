@@ -4,20 +4,23 @@
 Maintain a browser-only Rubik 3x3 CFOP application. Preserve the Vietnamese UI, camera scanner, correction workflow, solver, and 3D teaching/playback functionality.
 
 ## Workflow
-- Run npm test before and after any change.
-- npm run dev serves dist at localhost:8080; no dependencies or build needed.
-- Keep all runtime files in dist. Use plain JS/CSS/HTML unless the user explicitly approves a framework change.
+- Run `npm test` before and after any change.
+- `npm run dev` starts Vite at localhost:8080. `npm run build` writes the static app to `dist/`.
+- Runtime source lives in `src/`. Use the existing Vite + React + TypeScript + shadcn/ui stack unless the user explicitly approves another change.
 - Never commit credentials, real camera images, or user-specific local data. The scanner processes images locally.
 - The export is detached from the hosting repository. Deploy to an explicitly selected host; do not create or overwrite the existing Site without user authorization.
+- Do not commit `node_modules/` or the `dist/` build artifact.
 
 ## Architecture / invariants
-- cube.js defines canonical state in sticker-array order and turn permutations; U/D/R/L/F/B denote face positions, not always physical colors.
-- scan.js converts received physical colors to the canonical scheme and checks two red/orange orientations plus face-grid rotations. Preserve ambiguity handling; never silently pick a candidate when several remain.
-- solver.js computes Cross, four F2L slots, OLL, and PLL. All solutions must be verified against the exact initial state and finish at solved.
-- animation.js must use the same axis and rotation sign as cube.js for all 18 moves. Commit model state only after a completed turn. Cancellation must not advance a step.
-- app.js handles library playback; scan.js handles solver playback with independent animation state.
-- Preserve manual correction and imported scan via the URL parameter scan (54 symbols in F,R,B,L,U,D capture order).
-- Camera getUserMedia must start only through user action and stop when the scan is finished or the page is left.
+- `src/core/cube.ts` defines canonical state in sticker-array order and turn permutations; U/D/R/L/F/B denote face positions, not always physical colors.
+- Scanner logic converts received physical colors to the canonical scheme and checks two red/orange orientations plus face-grid rotations. Preserve ambiguity handling; never silently pick a candidate when several remain.
+- `src/core/solver.ts` computes Cross, four F2L slots, OLL, and PLL. All solutions must be verified against the exact initial state and finish at solved.
+- `src/core/animation.ts` must use the same axis and rotation sign as `cube.ts` for all 18 moves. Commit model state only after a completed turn. Cancellation must not advance a step.
+- Library playback and solver playback keep independent animation state.
+- Preserve manual correction and imported scan via the URL parameter `scan` (54 symbols in F,R,B,L,U,D capture order).
+- Camera `getUserMedia` must start only through user action and stop when the scan is finished, on unmount, or when the page is left/hidden.
+- Keep the Canvas 2D renderer. Do not replace it with Three.js/WebGL.
+- Keep all UI text in Vietnamese.
 
 ## Known limits / next improvements
 - Check live camera under real-world lighting, colors and iOS Safari.
@@ -27,4 +30,5 @@ Maintain a browser-only Rubik 3x3 CFOP application. Preserve the Vietnamese UI, 
 - Add automated browser tests when a supported browser environment is available.
 
 ## Verification
-npm test exercises exact 18 move geometry (972 sticker mappings), solver, animation and simulated playback. It does not verify actual camera video or mobile visuals.
+`npm test` exercises exact 18 move geometry (972 sticker mappings), solver, animation and simulated playback. It does not verify actual camera video or mobile visuals.
+`npm run typecheck` and `npm run build` must succeed with zero errors.

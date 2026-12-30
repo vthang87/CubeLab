@@ -6,15 +6,23 @@ Live: https://cubelab-cfop-thang.vthang87.chatgpt.site
 
 ## Chạy local
 
-Yêu cầu Node.js 18 trở lên. Không cần cài dependencies.
+Yêu cầu Node.js 18 trở lên.
 
 ```bash
+npm install
 npm run dev
 ```
 
 Mở http://localhost:8080. Camera hoạt động trên localhost hoặc HTTPS, khi trình duyệt được cấp quyền. Truy cập qua HTTP bằng địa chỉ IP LAN có thể không mở được camera.
 
-Có thể host trực tiếp thư mục dist/ trên Nginx, Caddy, Cloudflare Pages hoặc bất kỳ static web host nào. Không cần database hoặc backend.
+Build tĩnh:
+
+```bash
+npm run build
+npm run preview
+```
+
+`npm run build` ghi artifact vào `dist/`. Có thể host `dist/` trên Nginx, Caddy, Cloudflare Pages hoặc bất kỳ static web host nào. Không cần database hoặc backend.
 
 ## Chức năng
 
@@ -29,26 +37,30 @@ Có thể host trực tiếp thư mục dist/ trên Nginx, Caddy, Cloudflare Pag
 ## Cấu trúc
 
 ```
-dist/
-  index.html      Giao diện, các màn hình học và giải
-  style.css       CSS responsive
-  cube.js        Mô hình 54 sticker, phép xoay và dữ liệu mẫu
-  animation.js   Renderer Canvas 3D, geometry và animation engine
-  solver.js      Cross pattern database, F2L/OLL/PLL search
-  app.js         Thư viện CFOP, học tập, trình phát mẫu
-  scan.js        Camera, hiệu chỉnh trạng thái, trình phát lời giải
-tests/
-  animation.test.js  Kiểm thử Node VM/DOM giả lập
-scripts/
-  serve.js       Static server cho development localhost
-AGENTS.md         Tài liệu bàn giao AI agent
+src/
+  core/                 cube.ts, solver.ts, animation.ts, animator.ts
+  features/library      Thư viện CFOP
+  features/scanner      Camera, hiệu chỉnh trạng thái, nhập ?scan=
+  features/player       Trình phát thư viện và lời giải
+  components/ui         Thành phần shadcn/ui
+  hooks                 useCamera, useTurnAnimator
+index.html              Điểm vào Vite
+vite.config.ts          Vite + React + Tailwind v4
+tests                   Vitest trong src/**/*.test.ts(x)
+AGENTS.md               Tài liệu bàn giao AI agent
+```
+
+## Scripts
+
+```bash
+npm run dev        # Vite, cổng 8080
+npm run build      # tsc -b && vite build → dist/
+npm run preview    # phục vụ bản build
+npm test           # vitest run
+npm run typecheck  # tsc -b
 ```
 
 ## Kiểm thử
-
-```bash
-npm test
-```
 
 Test kiểm tra 18 phép xoay hình học, trạng thái cuối của solver, tiến/lùi, pause/resume, autoplay và hủy animation. Dữ liệu camera thật và hiển thị trên iPhone cần kiểm thử trực tiếp.
 
