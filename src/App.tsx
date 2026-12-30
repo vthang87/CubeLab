@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apply, inverse, moves, seq, solved } from '@/core/cube';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
 import { LibraryPage, firstCase } from '@/features/library/LibraryPage';
@@ -170,12 +171,17 @@ export default function App() {
             <Card className="practice-box">
               <h2>Luyện công thức ngẫu nhiên</h2>
               <p id="practiceDesc">Chọn nhóm và thử nhận dạng trước khi xem lời giải.</p>
-              <select id="practiceStage" value={practiceStage} onChange={e => setPracticeStage(e.target.value as LibraryStage)}>
-                <option value="cross">Cross</option>
-                <option value="f2l">F2L</option>
-                <option value="oll">OLL</option>
-                <option value="pll">PLL</option>
-              </select>{' '}
+              <Select value={practiceStage} onValueChange={v => setPracticeStage(v as LibraryStage)}>
+                <SelectTrigger id="practiceStage" aria-label="Chọn nhóm luyện tập">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cross">Cross</SelectItem>
+                  <SelectItem value="f2l">F2L</SelectItem>
+                  <SelectItem value="oll">OLL</SelectItem>
+                  <SelectItem value="pll">PLL</SelectItem>
+                </SelectContent>
+              </Select>{' '}
               <Button
                 className="primary"
                 variant="primary"
