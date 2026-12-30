@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CORNER_SHORTCUT, learnCases, learnLessons, SEXY, SUNE } from './data';
 import { executeCase, solveSecondLayer, verifyCase } from './engine';
-import { firstLayer, isValidCube, secondLayer } from './predicates';
+import { firstLayer, frEdgePlaced, isValidCube, secondLayer, targetEdgeExtracted } from './predicates';
+import { apply } from '@/core/cube';
+import { lessonGoals } from './engine';
 
 describe('learn curriculum data', () => {
   it('keeps every case on a valid cube', () => {
@@ -77,5 +79,17 @@ describe('learn curriculum data', () => {
     expect(solvedRun.ok).toBe(true);
     expect(secondLayer(solvedRun.state)).toBe(true);
     expect(solvedRun.repeats).toBeGreaterThan(0);
+  });
+
+  it('requires 2.4 to extract the flipped FR edge and reinsert it, and rejects U2 alone', () => {
+    const extractCase = learnCases.find(item => item.id === '2.4-extract')!;
+    expect(extractCase.initial[43] + extractCase.initial[23]).toBe('RF');
+    expect(firstLayer(extractCase.initial)).toBe(true);
+    expect(frEdgePlaced(extractCase.initial)).toBe(false);
+    expect(lessonGoals['2.4'](apply(extractCase.initial, 'U2'))).toBe(false);
+    const executed = executeCase(extractCase);
+    expect(executed.states.some(state => targetEdgeExtracted(state, ['F', 'R']))).toBe(true);
+    expect(frEdgePlaced(executed.state)).toBe(true);
+    expect(firstLayer(executed.state)).toBe(true);
   });
 });

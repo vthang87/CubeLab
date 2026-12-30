@@ -228,11 +228,15 @@ export const learnCases: LearnCase[] = [
   makeCase({
     id: '2.4-extract',
     lessonId: '2.4',
-    title: 'Lấy cạnh sai khỏi khe giữa',
-    initial: apply(apply(inverseSetup(RIGHT_INSERT), 'U2'), LEFT_INSERT),
+    title: 'Lấy cạnh lật khỏi khe giữa rồi chèn lại',
+    initial: fromSolved(`${RIGHT_INSERT} U2 ${RIGHT_INSERT}`),
+    steps: [
+      { auf: '', formula: RIGHT_INSERT },
+      { auf: 'U2', formula: RIGHT_INSERT },
+    ],
     formula: RIGHT_INSERT,
     targetCubie: ['F', 'R'],
-    targetSlot: '0,1,1',
+    targetSlot: '1,0,1',
   }),
   makeCase({
     id: '2.5-four',
@@ -365,7 +369,7 @@ export const learnLessons: LearnLesson[] = [
   { id: '2.1', layerId: '2', title: 'Nhận diện viên cạnh tầng giữa', goal: 'Cạnh giữa căn với tâm trước', caseIds: ['2.1-ready'] },
   { id: '2.2', layerId: '2', title: 'Chèn cạnh sang phải', goal: 'Cạnh vào khe F/R', caseIds: ['2.2-right'] },
   { id: '2.3', layerId: '2', title: 'Chèn cạnh sang trái', goal: 'Cạnh vào khe F/L', caseIds: ['2.3-left'] },
-  { id: '2.4', layerId: '2', title: 'Lấy cạnh sai ra', goal: 'Cạnh giữa được đưa lên mặt trên', caseIds: ['2.4-extract'] },
+  { id: '2.4', layerId: '2', title: 'Lấy cạnh sai ra', goal: 'Cạnh F/R đúng khe, tầng trắng còn nguyên', caseIds: ['2.4-extract'] },
   { id: '2.5', layerId: '2', title: 'Luyện tập đủ bốn cạnh', goal: 'Hai tầng dưới hoàn chỉnh', caseIds: ['2.5-four'] },
   {
     id: '3.1',

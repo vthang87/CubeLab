@@ -18,9 +18,9 @@ import {
   firstLayer,
   flEdgePlaced,
   frEdgePlaced,
-  middleEdgeExtracted,
   middleEdgeReady,
   secondLayer,
+  targetEdgeExtracted,
   solvedCube,
   whiteCross,
   whiteDaisy,
@@ -48,7 +48,7 @@ export const lessonGoals: Record<string, LessonPredicate> = {
   '2.1': middleEdgeReady,
   '2.2': frEdgePlaced,
   '2.3': flEdgePlaced,
-  '2.4': middleEdgeExtracted,
+  '2.4': frEdgePlaced,
   '2.5': secondLayer,
   '3.1': state => secondLayer(state) && yellowCross(state),
   '3.2': state => secondLayer(state) && yellowFace(state),
@@ -122,10 +122,16 @@ export function caseSequence(learnCase: LearnCase) {
 export function verifyCase(learnCase: LearnCase) {
   const goal = lessonGoals[learnCase.lessonId];
   if (!goal) return { ok: false, reason: 'missing-goal', final: learnCase.initial };
-  const { state, moves } = executeCase(learnCase);
+  const { state, moves, states } = executeCase(learnCase);
   if (!goal(state)) return { ok: false, reason: 'goal', final: state };
   for (const predicate of earlierLayerPredicates(learnCase.lessonId)) {
     if (!predicate(state)) return { ok: false, reason: 'earlier-layer', final: state };
+  }
+  if (learnCase.lessonId === '2.4') {
+    const colors = learnCase.targetCubie ?? ['F', 'R'];
+    const extracted = states.some(item => targetEdgeExtracted(item, colors));
+    if (!extracted) return { ok: false, reason: 'checkpoint-extract', final: state };
+    if (!frEdgePlaced(state)) return { ok: false, reason: 'checkpoint-insert', final: state };
   }
   const restored = moves ? apply(state, inverse(moves)) : state;
   if (restored !== learnCase.initial) return { ok: false, reason: 'inverse', final: state, restored };

@@ -1,6 +1,6 @@
 import { faces, stickers, turn, type Face } from '@/core/cube';
 import { solveCFOP } from '@/core/solver';
-import { canonicalCenters } from './cubies';
+import { canonicalCenters, locateCubie } from './cubies';
 
 export type YellowCrossShape = 'dot' | 'L' | 'line' | 'cross' | 'other';
 export type OcllCase = 'oriented' | 'sune' | 'antisune' | 'h' | 'pi' | 't' | 'l' | 'u';
@@ -123,6 +123,12 @@ export function flEdgePlaced(state: string) {
 export function middleEdgeExtracted(state: string) {
   const colors = [state[5], state[41]];
   return firstLayer(state) && !colors.includes('U') && !colors.includes('D');
+}
+
+export function targetEdgeExtracted(state: string, colors: readonly string[]) {
+  if (!firstLayer(state)) return false;
+  const cubie = locateCubie(state, colors);
+  return Boolean(cubie && cubie.slot.kind === 'edge' && cubie.slot.position[1] === 1);
 }
 
 export function classifyYellowCross(state: string): YellowCrossShape {
