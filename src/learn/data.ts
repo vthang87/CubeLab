@@ -35,6 +35,7 @@ export type LearnCase = {
   procedure?: CaseProcedure;
   maxRepeats?: number;
   optionalShortcut?: string;
+  setupMoves?: string;
   targetCubie?: string[];
   targetSlot?: string;
 };
@@ -65,7 +66,12 @@ function inverseSetup(alg: string) {
 
 function makeCase(
   partial: Omit<LearnCase, 'holding' | 'steps' | 'iterations' | 'auf' | 'formula'> &
-    Partial<Pick<LearnCase, 'holding' | 'steps' | 'iterations' | 'auf' | 'formula' | 'procedure' | 'maxRepeats' | 'optionalShortcut'>>,
+    Partial<
+      Pick<
+        LearnCase,
+        'holding' | 'steps' | 'iterations' | 'auf' | 'formula' | 'procedure' | 'maxRepeats' | 'optionalShortcut' | 'setupMoves'
+      >
+    >,
 ): LearnCase {
   const steps = partial.steps ?? [{ auf: partial.auf ?? '', formula: partial.formula ?? '' }];
   return {
@@ -88,6 +94,22 @@ const dotState = fromSolved(`${YELLOW_CROSS_ALG} ${YELLOW_CROSS_ALG} U ${YELLOW_
 const suneOneUp = fromSolved(SUNE);
 const suneNoUp = fromSolved(`${SUNE} ${SUNE}`);
 const suneTwoUp = fromSolved(`${inverse(SUNE).join(' ')} U ${SUNE}`);
+
+function remapAlg(alg: string, map: Record<string, string>) {
+  return alg
+    .trim()
+    .split(/\s+/)
+    .map(token => (map[token[0]] ?? token[0]) + token.slice(1))
+    .join(' ');
+}
+
+const Y_HOLD = { F: 'R', R: 'B', B: 'L', L: 'F', U: 'U', D: 'D' };
+const YP_HOLD = { F: 'L', L: 'B', B: 'R', R: 'F', U: 'U', D: 'D' };
+const extractFR = inverse(RIGHT_INSERT).join(' ');
+const extractFL = inverse(LEFT_INSERT).join(' ');
+const extractBR = remapAlg(extractFR, Y_HOLD);
+const extractBL = remapAlg(extractFL, YP_HOLD);
+const fourMiddleUnsolved = fromSolved(`${extractFR} U ${extractFL} U ${extractBR} U ${extractBL}`);
 
 export const learnCases: LearnCase[] = [
   makeCase({
@@ -168,10 +190,11 @@ export const learnCases: LearnCase[] = [
     id: '1.3-trapped',
     lessonId: '1.3',
     title: 'Góc kẹt cần đưa lên trước',
-    initial: fromSolved("R U' R'"),
+    initial: fromSolved("R U' R' U L' U' L"),
     formula: SEXY,
     procedure: 'repeat-corner',
     maxRepeats: 5,
+    setupMoves: "L' U L U'",
     targetCubie: ['D', 'F', 'R'],
     targetSlot: '1,-1,1',
   }),
@@ -215,8 +238,10 @@ export const learnCases: LearnCase[] = [
     id: '2.5-four',
     lessonId: '2.5',
     title: 'Hoàn tất cạnh tầng giữa còn lại',
-    initial: inverseSetup(RIGHT_INSERT),
+    initial: fourMiddleUnsolved,
     formula: RIGHT_INSERT,
+    procedure: 'second-layer',
+    maxRepeats: 16,
     targetCubie: ['F', 'R'],
     targetSlot: '1,0,1',
   }),

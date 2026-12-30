@@ -1,8 +1,10 @@
 import { apply, inverse, solved, stageOK } from '@/core/cube';
 import {
   ANTISUNE,
+  LEFT_INSERT,
   OCLL_H,
   OCLL_PI,
+  RIGHT_INSERT,
   SEXY,
   SUNE,
   UA_PERM,
@@ -31,7 +33,7 @@ import {
 export const CORNER_CYCLE = "R' F R' B2 R F' R' B2 R2";
 export const UB_PERM = "R2 U R U R' U' R' U' R' U R'";
 export type { CaseStep, LearnCase };
-export { ANTISUNE, OCLL_H, OCLL_PI, SEXY, SUNE, UA_PERM, YELLOW_CROSS_ALG };
+export { ANTISUNE, LEFT_INSERT, OCLL_H, OCLL_PI, RIGHT_INSERT, SEXY, SUNE, UA_PERM, YELLOW_CROSS_ALG };
 
 const AUF = ['', 'U', 'U2', "U'"] as const;
 
@@ -76,16 +78,26 @@ export function executeCase(learnCase: LearnCase, start = learnCase.initial) {
   const moves: string[] = [];
   const goal = lessonGoals[learnCase.lessonId];
 
+  if (learnCase.setupMoves) state = applyStep(state, states, moves, learnCase.setupMoves);
+
   if (learnCase.procedure === 'repeat-corner') {
     const limit = learnCase.maxRepeats ?? 5;
+    let repeats = 0;
     for (let i = 0; i < limit && goal && !goal(state); i++) {
       state = applyStep(state, states, moves, SEXY);
+      repeats++;
     }
-    return { state, states, moves: moves.join(' '), repeats: moves.length };
+    return { state, states, moves: moves.join(' '), repeats };
   }
 
   if (learnCase.procedure === 'sune') {
     const solvedRun = solveOcll(state);
+    for (const chunk of solvedRun.moves) state = applyStep(state, states, moves, chunk);
+    return { state, states, moves: moves.join(' '), repeats: solvedRun.repeats };
+  }
+
+  if (learnCase.procedure === 'second-layer') {
+    const solvedRun = solveSecondLayer(state);
     for (const chunk of solvedRun.moves) state = applyStep(state, states, moves, chunk);
     return { state, states, moves: moves.join(' '), repeats: solvedRun.repeats };
   }
@@ -173,6 +185,83 @@ function suneHold(state: string) {
     AUF.find(auf => applyMoves(state, auf)[2] === 'U') ??
     ''
   );
+}
+
+function remapAlg(alg: string, map: Record<string, string>) {
+  return alg
+    .trim()
+    .split(/\s+/)
+    .map(token => (map[token[0]] ?? token[0]) + token.slice(1))
+    .join(' ');
+}
+
+const HOLD_Y = { F: 'R', R: 'B', B: 'L', L: 'F', U: 'U', D: 'D' };
+const HOLD_Y2 = { F: 'B', R: 'L', B: 'F', L: 'R', U: 'U', D: 'D' };
+const HOLD_YP = { F: 'L', L: 'B', B: 'R', R: 'F', U: 'U', D: 'D' };
+
+const SECOND_LAYER_INSERTS = [
+  RIGHT_INSERT,
+  LEFT_INSERT,
+  remapAlg(RIGHT_INSERT, HOLD_Y),
+  remapAlg(LEFT_INSERT, HOLD_Y),
+  remapAlg(RIGHT_INSERT, HOLD_Y2),
+  remapAlg(LEFT_INSERT, HOLD_Y2),
+  remapAlg(RIGHT_INSERT, HOLD_YP),
+  remapAlg(LEFT_INSERT, HOLD_YP),
+];
+
+const SECOND_LAYER_EXTRACTS = [
+  inverse(RIGHT_INSERT).join(' '),
+  inverse(LEFT_INSERT).join(' '),
+  remapAlg(inverse(RIGHT_INSERT).join(' '), HOLD_Y),
+  remapAlg(inverse(LEFT_INSERT).join(' '), HOLD_YP),
+];
+
+function placedMiddleEdges(state: string) {
+  return [
+    state[43] === 'F' && state[23] === 'R',
+    state[37] === 'F' && state[32] === 'L',
+    state[52] === 'B' && state[21] === 'R',
+    state[46] === 'B' && state[30] === 'L',
+  ].filter(Boolean).length;
+}
+
+export function solveSecondLayer(start: string) {
+  let state = start;
+  const moves: string[] = [];
+  let repeats = 0;
+  for (let i = 0; i < 16 && !secondLayer(state); i++) {
+    const before = placedMiddleEdges(state);
+    let inserted = false;
+    for (const auf of AUF) {
+      const held = applyMoves(state, auf);
+      for (const alg of SECOND_LAYER_INSERTS) {
+        const next = apply(held, alg);
+        if (firstLayer(next) && placedMiddleEdges(next) > before) {
+          if (auf) {
+            state = apply(state, auf);
+            moves.push(auf);
+          }
+          state = next;
+          moves.push(alg);
+          repeats++;
+          inserted = true;
+          break;
+        }
+      }
+      if (inserted) break;
+    }
+    if (inserted) continue;
+    const extract = SECOND_LAYER_EXTRACTS.find(alg => {
+      const next = apply(state, alg);
+      return firstLayer(next) && placedMiddleEdges(next) < before;
+    });
+    if (!extract) return { state, moves, repeats, ok: false };
+    state = apply(state, extract);
+    moves.push(extract);
+    repeats++;
+  }
+  return { state, moves, repeats, ok: secondLayer(state) };
 }
 
 export function solveOcll(start: string) {

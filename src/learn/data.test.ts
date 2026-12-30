@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CORNER_SHORTCUT, learnCases, learnLessons, SEXY, SUNE } from './data';
-import { executeCase, verifyCase } from './engine';
-import { firstLayer, isValidCube } from './predicates';
+import { executeCase, solveSecondLayer, verifyCase } from './engine';
+import { firstLayer, isValidCube, secondLayer } from './predicates';
 
 describe('learn curriculum data', () => {
   it('keeps every case on a valid cube', () => {
@@ -49,5 +49,33 @@ describe('learn curriculum data', () => {
     }
     expect(learnLessons.find(item => item.id === '3.3')?.caseIds).toEqual(['3.3-cycle']);
     expect(learnLessons.find(item => item.id === '3.4')?.caseIds).toEqual(['3.4-ua', '3.4-ub']);
+  });
+
+  it('starts the trapped corner in the D layer and the four-edge drill with every middle edge unsolved', () => {
+    const trapped = learnCases.find(item => item.id === '1.3-trapped')!;
+    const whiteRight = learnCases.find(item => item.id === '1.3-white-right')!;
+    expect(trapped.initial).not.toBe(whiteRight.initial);
+    const dCorners = [
+      [trapped.initial[11], trapped.initial[29], trapped.initial[36]],
+      [trapped.initial[17], trapped.initial[20], trapped.initial[42]],
+      [trapped.initial[9], trapped.initial[27], trapped.initial[45]],
+      [trapped.initial[15], trapped.initial[18], trapped.initial[51]],
+    ];
+    expect(dCorners.some(corner => corner.includes('D') && corner.join('') !== 'DLF' && corner.join('') !== 'DRF' && corner.join('') !== 'DBL' && corner.join('') !== 'DRB')).toBe(true);
+    expect(trapped.initial[11] + trapped.initial[29] + trapped.initial[36]).toBe('FRD');
+    expect(whiteRight.initial[8] + whiteRight.initial[26] + whiteRight.initial[44]).toBe('RDF');
+    expect(firstLayer(trapped.initial)).toBe(false);
+    expect(firstLayer(executeCase(trapped).state)).toBe(true);
+
+    const four = learnCases.find(item => item.id === '2.5-four')!;
+    expect(firstLayer(four.initial)).toBe(true);
+    expect(four.initial[43] === 'F' && four.initial[23] === 'R').toBe(false);
+    expect(four.initial[37] === 'F' && four.initial[32] === 'L').toBe(false);
+    expect(four.initial[52] === 'B' && four.initial[21] === 'R').toBe(false);
+    expect(four.initial[46] === 'B' && four.initial[30] === 'L').toBe(false);
+    const solvedRun = solveSecondLayer(four.initial);
+    expect(solvedRun.ok).toBe(true);
+    expect(secondLayer(solvedRun.state)).toBe(true);
+    expect(solvedRun.repeats).toBeGreaterThan(0);
   });
 });
